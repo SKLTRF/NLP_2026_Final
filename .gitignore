@@ -1,0 +1,9 @@
+.env
+.env.*
+api_key.txt
+
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.log
