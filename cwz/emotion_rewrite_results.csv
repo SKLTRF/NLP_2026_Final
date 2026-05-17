@@ -1,0 +1,249 @@
+﻿id,sentence_type,original_sentence,target_emotion,prompt_type,generated_sentence
+1,situational,志工經過餐廳,高興,baseline,志工們高興地經過 Restaurants，為今天的志愿服务充滿了期待和喜悦！
+1,situational,志工經過餐廳,高興,constraint,志工們走過餐廳，心中滿懷joy和期待，仿佛每一幀景象都在訴說著溫暖的故事。
+1,situational,志工經過餐廳,高興,fewshot,太棒了！志工们经过餐厅，带来了很多活力和希望。
+1,situational,志工經過餐廳,悲傷,baseline,志工們默默地走過那間 Restaurant，心中充满了無助與哀愁。
+1,situational,志工經過餐廳,悲傷,constraint,志工們默默地走過那間 Restaurant，心中泛起無盡的悲傷。
+1,situational,志工經過餐廳,悲傷,fewshot,"中立句子转为悲伤情绪的版本可以这样表达：
+
+志工经过餐厅，心里却空荡荡的，仿佛少了些什么。"
+1,situational,志工經過餐廳,憤怒,baseline,志工竟然擅自經過我們的餐廳，真是無法忍受！
+1,situational,志工經過餐廳,憤怒,constraint,志工竟然擅自進了餐廳，真是氣人！
+1,situational,志工經過餐廳,憤怒,fewshot,"中立句子轉換成愤怒情绪的版本可以是：
+
+志工怎么又在餐廳附近晃悠，真是 nuisances！"
+1,situational,志工經過餐廳,恐懼,baseline,志工們小心翼翼地經過那間 Restaurant X，心中暗自祈祷不要遇到任何人。
+1,situational,志工經過餐廳,恐懼,constraint,志工們悄悄地從餐廳裡溜了過去，心中暗自害怕被發現。
+1,situational,志工經過餐廳,恐懼,fewshot,"中立句子转换为目标情绪""恐惧""的表达方式可以是：
+
+可怕的阴影笼罩着整个餐厅，志工们经过那里时都感到一阵寒意。"
+1,situational,志工經過餐廳,興奮,baseline,志工們熱情洋溢地穿過那家美味餐廳！
+1,situational,志工經過餐廳,興奮,constraint,志工們兴奋地穿梭在餐厅之间，充满了活力和热情！
+1,situational,志工經過餐廳,興奮,fewshot,太棒了！志工們來餐廳支援了！
+2,situational,醫生拿著一本書在公園排隊,高興,baseline,醫生高興地拿着一本 SALE 的書，在公園裡等待時翻看。
+2,situational,醫生拿著一本書在公園排隊,高興,constraint,医生拿着一本书，在公园排队时心中充满了期待。
+2,situational,醫生拿著一本書在公園排隊,高興,fewshot,太棒了！医生在公园排队时还带了一本书，看来今天休息时间也不无聊呢。
+2,situational,醫生拿著一本書在公園排隊,悲傷,baseline,医生拿着那本泛黄的旧书站在空荡荡的公园里，队伍早已散尽，只有他一人还在默默等待。
+2,situational,醫生拿著一本書在公園排隊,悲傷,constraint,醫生拿着一本书，站在公園的長凳上等待，心中充滿無奈和哀傷。
+2,situational,醫生拿著一本書在公園排隊,悲傷,fewshot,"悲傷版本：
+醫生拿着一本书在公园排队等候，心里难免感到一丝失落。"
+2,situational,醫生拿著一本書在公園排隊,憤怒,baseline,医生拿着一本书在那里气呼呼地排队！他明明可以找地方先坐下来，却偏偏要站在那里生闷气。
+2,situational,醫生拿著一本書在公園排隊,憤怒,constraint,醫生竟然拿著一本書在公園排隊，真是 MODIFY情绪词 MODIFY！
+2,situational,醫生拿著一本書在公園排隊,憤怒,fewshot,醫生拿著一本書在公園排隊，真是無法忍受的拖延！
+2,situational,醫生拿著一本書在公園排隊,恐懼,baseline,医生拿着一本书在公园排队等候，空气中弥漫着不详的氛围，让人心生畏惧。
+2,situational,醫生拿著一本書在公園排隊,恐懼,constraint,醫生握著一本書，在公園裡缓缓前行，每一步都令人心驚膽戰。
+2,situational,醫生拿著一本書在公園排隊,恐懼,fewshot,"中立句子轉換成帶有恐懼情绪的版本可以如下：
+
+原句：醫生拿著一本書在公園排隊。
+恐懼版本：医生拿着一本书在公园排队，空气中弥漫着一种不祥的感觉。"
+2,situational,醫生拿著一本書在公園排隊,興奮,baseline,醫生手持一本令人興奮的新書，在公園裡悠閒地排隊等候，心中滿是期待與激動。
+2,situational,醫生拿著一本書在公園排隊,興奮,constraint,醫生拿著一本 SALE 的好書，在公園的排隊人群中興奮地翻著！
+2,situational,醫生拿著一本書在公園排隊,興奮,fewshot,太棒了！醫生竟然在公園裡閱讀並等待，好有意趣啊！
+3,situational,農夫在巷子裡等待朋友,高興,baseline,農夫在巷子里欣喜地等待著朋友，心中充滿期待與歡樂。
+3,situational,農夫在巷子裡等待朋友,高興,constraint,農夫在巷子裡愉快地等待著朋友。
+3,situational,農夫在巷子裡等待朋友,高興,fewshot,太棒了！農夫在巷子里终于等到了他的朋友。
+3,situational,農夫在巷子裡等待朋友,悲傷,baseline,農夫彆👋🏼衷地站在巷口，希望能再見到朋友的影子。
+3,situational,農夫在巷子裡等待朋友,悲傷,constraint,農夫在巷子裡孤單地等待著朋友。
+3,situational,農夫在巷子裡等待朋友,悲傷,fewshot,農夫在巷子里等待的朋友可能不會來了，這让他感到有些失落。
+3,situational,農夫在巷子裡等待朋友,憤怒,baseline,農夫氣呼呼地在巷子裡等候他的朋友，因為他等了那麼久 FRIENDSHIP_HERE 还没出现。
+3,situational,農夫在巷子裡等待朋友,憤怒,constraint,農夫气呼呼地在巷子裡等著他的朋友，這已經 waited 半個小時了！
+3,situational,農夫在巷子裡等待朋友,憤怒,fewshot,農夫在巷子裡等了半個小時仍沒有見到朋友的身影，這真是气人！
+3,situational,農夫在巷子裡等待朋友,恐懼,baseline,"農夫在那狹窄又長長的巷子裡/waiting alone, dreading what might lurking around the corner，害怕會遇到不測。"
+3,situational,農夫在巷子裡等待朋友,恐懼,constraint,農夫在那幽暗的巷子裡緊張地等待著朋友，心中不斷揣測是否應該離開。
+3,situational,農夫在巷子裡等待朋友,恐懼,fewshot,"中立句子转变为带有恐惧情绪的版本可以是：
+
+农夫在巷子里等待朋友，心中暗自祈祷不要遇到什么不测。"
+3,situational,農夫在巷子裡等待朋友,興奮,baseline,農夫迫不及待地在巷子裡等待著他的好朋友，心中充滿了期待與興奮！
+3,situational,農夫在巷子裡等待朋友,興奮,constraint,農夫在巷子裡興奮地等待著朋友！
+3,situational,農夫在巷子裡等待朋友,興奮,fewshot,農夫在巷子裡等待朋友，心中充满了期待和興奮！
+4,situational,警察在宿舍一邊打掃一邊看手機,高興,baseline,警察在宿舍里一边打扫一边愉快地查看手机，享受着轻松的工作时光。
+4,situational,警察在宿舍一邊打掃一邊看手機,高興,constraint,警察在宿舍里一边愉快地打扫一边查看手机，心情非常好。
+4,situational,警察在宿舍一邊打掃一邊看手機,高興,fewshot,太棒了！警察在宿舍一邊打掃一邊看手機，看起來工作進行得非常順利。
+4,situational,警察在宿舍一邊打掃一邊看手機,悲傷,baseline,警察独自一人在那間空蕩的宿舍裡，緩慢地打掃著，目光卻徘徊在手机屏幕上，仿佛整个世界都在诉说着孤独与哀愁。
+4,situational,警察在宿舍一邊打掃一邊看手機,悲傷,constraint,警察在空無一人的宿舍里默默打扫，目光卻停在手机屏幕上。
+4,situational,警察在宿舍一邊打掃一邊看手機,悲傷,fewshot,警察在宿舍一邊打掃一邊看手機，真是令人心酸。
+4,situational,警察在宿舍一邊打掃一邊看手機,憤怒,baseline,警察竟然在宿舍裡一边打扫一边玩手机，真是<lxml>气人!</lxml>
+4,situational,警察在宿舍一邊打掃一邊看手機,憤怒,constraint,警察在宿舍裡一边扫地一边玩手机，真是太不负责任了！
+4,situational,警察在宿舍一邊打掃一邊看手機,憤怒,fewshot,警察能不能再仔細點，一边打扫一边还玩手机！真是不负责任！
+4,situational,警察在宿舍一邊打掃一邊看手機,恐懼,baseline,警察在那間昏暗的宿舍裡一边匆匆扫着地，一边緊張地盯著手機屏幕，似乎害怕錯過任何重要信息。
+4,situational,警察在宿舍一邊打掃一邊看手機,恐懼,constraint,警察在宿舍裡鬼頭鬼緒地打掃，同時緊張地盯著手機屏幕。
+4,situational,警察在宿舍一邊打掃一邊看手機,恐懼,fewshot,"中立句子轉換為恐懼版本可以是這樣的：
+
+正常情況下，警察在宿舍內打掃和看手機是平凡的行為。但如果從某種角度來看……
+
+恐怖版本：
+警察能夠在這裡一邊打掃一邊看手機，這未免太不尋常了，讓人感到一丝不安。
+
+這樣的改寫增加了一種恐懼和不安的情感氛圍。"
+4,situational,警察在宿舍一邊打掃一邊看手機,興奮,baseline,警察在宿舍里邊打掃衛生邊檢查最新的手機信息，真是又忙碌又興奮啊！
+4,situational,警察在宿舍一邊打掃一邊看手機,興奮,constraint,警察在宿舍裡邊打掃邊檢查手機，興奮地搜尋著最新消息！
+4,situational,警察在宿舍一邊打掃一邊看手機,興奮,fewshot,太酷了！警察在宿舍一边打扫一边看手机，看来工作也不耽误放松时间呢！
+5,situational,遊客經過宿舍,高興,baseline,遊客們輕快地從宿舍前走过，给大家带来了欢愉的气息。
+5,situational,遊客經過宿舍,高興,constraint,遊客們輕快地經過宿舍，為這靜謐的環境帶來了無比的生機與欢乐。
+5,situational,遊客經過宿舍,高興,fewshot,太棒了！游客终于经过我们的宿舍区了。
+5,situational,遊客經過宿舍,悲傷,baseline,遊客們來往於這座昔日溫馨的宿舍之中，卻無人停留，任由往日的回憶在寂靜中消散。
+5,situational,遊客經過宿舍,悲傷,constraint,遊客Slowly漫步過這棟空蕩蕩的宿舍，留下一串串寂寞的足跡。
+5,situational,遊客經過宿舍,悲傷,fewshot,太令人遺憾了，游客竟然經過了宿舍。
+5,situational,遊客經過宿舍,憤怒,baseline,遊客竟不经 Permission 就擅自經過我們的宿舍！真是無法容忍！
+5,situational,遊客經過宿舍,憤怒,constraint,遊客竟然擅自從宿舍经过，真是气人！
+5,situational,遊客經過宿舍,憤怒,fewshot,游客经过宿舍竟然大声喧哗，真是让人恼火！
+5,situational,遊客經過宿舍,恐懼,baseline,遊客悄悄地經過那棟陰森的宿舍，每一步都好像踏在了緊張與恐懼之上。
+5,situational,遊客經過宿舍,恐懼,constraint,遊客悄聲息氣地經過宿舍，生怕打扰到居民的休息。
+5,situational,遊客經過宿舍,恐懼,fewshot,"TOURIST PASSED NEAR THE RESIDENCE, CAUSING A FEEL OF ANXIETY."
+5,situational,遊客經過宿舍,興奮,baseline,遊客們蜂擁而至，穿梭在宿舍之間，真是令人Excited不已！
+5,situational,遊客經過宿舍,興奮,constraint,遊客們走過宿舍，每一步都仿佛在譜寫著 excitment 的樂章！
+5,situational,遊客經過宿舍,興奮,fewshot,太棒了！遊客們終於來到我們的宿舍！
+6,situational,老人剛剛離開車站,高興,baseline,老人高興地離開了車站，踏上了回家的路上。
+6,situational,老人剛剛離開車站,高興,constraint,老人刚刚愉快地离开了车站。
+6,situational,老人剛剛離開車站,高興,fewshot,太好了！老人安全到了車站。
+6,situational,老人剛剛離開車站,悲傷,baseline,老人剛剛永遠地離開了這個熙來攘往的車站，留給我們無限的思念和哀傷。
+6,situational,老人剛剛離開車站,悲傷,constraint,老人刚刚离开了那个熟悉的车站，留下一片寂静和空旷。
+6,situational,老人剛剛離開車站,悲傷,fewshot,"悲傷版本：
+真可惜，老人刚刚离开了车站，我还想和他多聊会天。"
+6,situational,老人剛剛離開車站,憤怒,baseline,那個可惡的老頭子刚刚才离开车站！
+6,situational,老人剛剛離開車站,憤怒,constraint,那個老家伙刚刚才离开车站！
+6,situational,老人剛剛離開車站,憤怒,fewshot,老人刚离开车站，真是气人！怎么可以让老年人独自离开？这不是应该有人陪同的吗？
+6,situational,老人剛剛離開車站,恐懼,baseline,老人刚刚离开车站，留下了一阵令人不安的寂静。
+6,situational,老人剛剛離開車站,恐懼,constraint,老人刚刚离开车站，我独自一人在这里，感到一阵莫名的恐惧。
+6,situational,老人剛剛離開車站,恐懼,fewshot,老人刚刚离开车站，让我感到一阵不安。
+6,situational,老人剛剛離開車站,興奮,baseline,老人刚刚离开车站，仿佛带着无限的故事和激动的期待！
+6,situational,老人剛剛離開車站,興奮,constraint,老人刚刚喜气洋洋地离开了车站！
+6,situational,老人剛剛離開車站,興奮,fewshot,太棒了！老人刚刚离开了车站，真是让人高兴的消息。
+7,situational,快遞員剛剛離開咖啡廳,高興,baseline,快遞員剛剛為我們帶來了咖啡，心情格外好呢！
+7,situational,快遞員剛剛離開咖啡廳,高興,constraint,快遞員刚刚离开，真是个好消息！咖啡廳又安静下来了。
+7,situational,快遞員剛剛離開咖啡廳,高興,fewshot,太好了！快递员刚刚离开咖啡厅，我可以进去喝杯咖啡了。
+7,situational,快遞員剛剛離開咖啡廳,悲傷,baseline,快遞員刚刚离开，咖啡厅里只剩下一片寂静，让人感到格外孤独和伤感。
+7,situational,快遞員剛剛離開咖啡廳,悲傷,constraint,快遞員Just now離開了這間冷冷清靜的咖啡廳，留下我獨自一人。
+7,situational,快遞員剛剛離開咖啡廳,悲傷,fewshot,快递员刚刚离开咖啡厅，好失望。期待的包裹还没来，心里感觉空落落的。
+7,situational,快遞員剛剛離開咖啡廳,憤怒,baseline,該死的快遞員刚刚离开了咖啡厅！
+7,situational,快遞員剛剛離開咖啡廳,憤怒,constraint,该死的快遞员刚把咖啡廳扔下就走了，真是气人！
+7,situational,快遞員剛剛離開咖啡廳,憤怒,fewshot,太生气了！快递员刚才竟然离开咖啡厅还不给个交代。
+7,situational,快遞員剛剛離開咖啡廳,恐懼,baseline,快遞員刚刚离开了咖啡厅，留下了令人不安的寂静。
+7,situational,快遞員剛剛離開咖啡廳,恐懼,constraint,快遞員刚刚离开了咖啡厅，我感到一阵不安，不知道他会不会回来索要未曾付清的账单。
+7,situational,快遞員剛剛離開咖啡廳,恐懼,fewshot,快递员刚才离开了咖啡厅，这让我感到有些不安。
+7,situational,快遞員剛剛離開咖啡廳,興奮,baseline,快遞員Just今刚刚离开咖啡厅，好激动啊！网购的东西快要送到啦！
+7,situational,快遞員剛剛離開咖啡廳,興奮,constraint,快遞員Just在咖啡廳外頭興奮地揮了揮手，就像個小騎士完成了任務！
+7,situational,快遞員剛剛離開咖啡廳,興奮,fewshot,太棒了！快递员刚刚离开了咖啡厅，我可以去取我的包裹了！
+8,situational,攝影師正在咖啡廳喝水,高興,baseline,攝影師在咖啡廳裡喝著☕️，心情格外愉快！
+8,situational,攝影師正在咖啡廳喝水,高興,constraint,Photographer 在咖啡廳享受著一杯清水，心情格外愉快。
+8,situational,攝影師正在咖啡廳喝水,高興,fewshot,太棒了！攝影師正在咖啡廳喝☕️水休息呢。看来工作之余还能享受片刻的宁静时光，真是让人感到愉快！
+8,situational,攝影師正在咖啡廳喝水,悲傷,baseline,攝影師独自在咖啡廳喝著冰冷的水，心中湧起無盡的孤獨與無奈。
+8,situational,攝影師正在咖啡廳喝水,悲傷,constraint,Photographer 在咖啡廳喝著水，心中卻-fill with a sense of loss and loneliness。
+8,situational,攝影師正在咖啡廳喝水,悲傷,fewshot,攝影師在咖啡廳喝水真让人心烦。
+8,situational,攝影師正在咖啡廳喝水,憤怒,baseline,這個該死的攝影師竟然在咖啡廳裡喝著水！
+8,situational,攝影師正在咖啡廳喝水,憤怒,constraint,這個該死的攝影師竟然在咖啡廳裡喝著 WATER！
+8,situational,攝影師正在咖啡廳喝水,憤怒,fewshot,攝影師竟然在咖啡廳喝水，真是無法忍受！都已经开始工作了他还这么不专注。
+8,situational,攝影師正在咖啡廳喝水,恐懼,baseline,攝影師獨自在咖啡廳裡喝著水，令人不禁感到一股寒意。
+8,situational,攝影師正在咖啡廳喝水,恐懼,constraint,攝影師正在咖啡廳裡悄悄地喝水，似乎有人在暗中監視他。
+8,situational,攝影師正在咖啡廳喝水,恐懼,fewshot,"中立句子转化为带有恐惧情绪的版本可以这样表达：
+
+中立句子：攝影師正在咖啡廳喝水。
+
+恐惧版本：攝影師竟然在這裡喝水！難道他不知道這裡隨時可能有不测吗？"
+8,situational,攝影師正在咖啡廳喝水,興奮,baseline,攝影師在咖啡廳里兴奋地喝著水，眼中闪烁著創作的光芒！
+8,situational,攝影師正在咖啡廳喝水,興奮,constraint,攝影師正在咖啡廳裡興奮地喝著水！
+8,situational,攝影師正在咖啡廳喝水,興奮,fewshot,太棒了！攝影師正在咖啡廳喝水，真是太巧了！
+9,situational,記者在海邊一邊檢查文件一邊看手機,高興,baseline,記者在海邊愉快地檢查文件，同時欣賞著手中的手機資訊。
+9,situational,記者在海邊一邊檢查文件一邊看手機,高興,constraint,記者在海邊樂悠悠地檢查文件，同時欣賞著手中的手機信息。
+9,situational,記者在海邊一邊檢查文件一邊看手機,高興,fewshot,太棒了！記者在海邊一邊檢查文件一邊看手機，工作效率真高。
+9,situational,記者在海邊一邊檢查文件一邊看手機,悲傷,baseline,記者獨自在海邊，指尖輕 TOUCH 著手機屏幕，目光卻彷彿穿透了整個世界，只留下一沓冷冰冰的 文件 預告著無人的孤寂與深藏心底的哀傷。
+9,situational,記者在海邊一邊檢查文件一邊看手機,悲傷,constraint,記者在海邊孤獨地檢查著文件，目光卻呆滞地盯着手機。
+9,situational,記者在海邊一邊檢查文件一邊看手機,悲傷,fewshot,"中立句子轉悲傷版本：
+記者在海邊一邊檢查文件一邊看手機，這一幕lets添加一些背景讓它更悲傷——今天的風特別大，海浪拍打著岸邊，他的手微微發抖，似乎連打開文件的動作都變得困難起來。"
+9,situational,記者在海邊一邊檢查文件一邊看手機,憤怒,baseline,記者竟然在海邊一边检查文件一边玩手机，真是太过分了！
+9,situational,記者在海邊一邊檢查文件一邊看手機,憤怒,constraint,"記者在海邊,"");
+記者在海邊，一邊检查文件一邊玩手机，真是工作态度敷衍到家了！""
+記者在海邊，一邊檢查文件一邊刷手机，根本就是不把工作当回事！"
+9,situational,記者在海邊一邊檢查文件一邊看手機,憤怒,fewshot,记者一边检查文件一边看手机，真是不务正业！完全不应该把时间浪费在这种事情上。
+9,situational,記者在海邊一邊檢查文件一邊看手機,恐懼,baseline,記者在那荒涼的海邊，心神不寧地一边检查文件一边紧盯着手机，生怕错过任何消息。
+9,situational,記者在海邊一邊檢查文件一邊看手機,恐懼,constraint,記者在海邊一边检查文件一边玩手机，心中充满了不安，生怕错过任何一条重要信息。
+9,situational,記者在海邊一邊檢查文件一邊看手機,恐懼,fewshot,"中立句子轉換為恐懼情緒的版本可以是：
+
+記者在海邊一边检查文件一边看手机，突然感到一阵寒意，仿佛有什么不好的预感。"
+9,situational,記者在海邊一邊檢查文件一邊看手機,興奮,baseline,記者在海邊興奮地一邊檢查文件一邊盯著手機，心中滿是期待與活力！
+9,situational,記者在海邊一邊檢查文件一邊看手機,興奮,constraint,記者在海邊興奮地一邊檢查文件一邊看手機，仿佛整個世界都屬於他！
+9,situational,記者在海邊一邊檢查文件一邊看手機,興奮,fewshot,太棒了！記者在海邊一边检查文件一边看手机，看起来他的工作进行得非常高效愉快。
+10,situational,作家從超市回家,高興,baseline,作家滿心歡喜地從超市回到家裡。
+10,situational,作家從超市回家,高興,constraint,作家高興地從超市回到家，滿載而歸。
+10,situational,作家從超市回家,高興,fewshot,太棒了！作家终于从繁忙的工作中抽身，直接回到了温馨的家。
+10,situational,作家從超市回家,悲傷,baseline,作家拖著沉重的步伐从超市孤零零地回家，心中充满了无尽的忧伤。
+10,situational,作家從超市回家,悲傷,constraint,作家拖著沉重的步伐从超市回到了家。
+10,situational,作家從超市回家,悲傷,fewshot,"中立句子转换为悲伤版本可以这样表达：
+
+中立句子：作家从超市回家。
+悲伤版本：今天天气这么差，作家还是得从超市回家，真是让人感到无奈和沮丧。"
+10,situational,作家從超市回家,憤怒,baseline,作家氣沖沖地從超市回到家。
+10,situational,作家從超市回家,憤怒,constraint,作家氣沖冲地从超市回到家。
+10,situational,作家從超市回家,憤怒,fewshot,作家从超市回家真是气人！明明已经耽误了这么长时间，怎么还是不按时回家？这简直让人抓狂！
+10,situational,作家從超市回家,恐懼,baseline,作家從超市匆匆趕回家，心中满是不安，擔心家裡是否發生了什麼意外。
+10,situational,作家從超市回家,恐懼,constraint,作家從超市拖著沉重的步伐走回家，心中暗湧著不祥之感。
+10,situational,作家從超市回家,恐懼,fewshot,"中立句子转换为目标情绪为恐惧的表达方式如下：
+
+作家从超市回家，心里不由自主地加快了脚步，仿佛身后有未知的威胁紧紧跟随。"
+10,situational,作家從超市回家,興奮,baseline,作家提著滿載而歸的購物袋，兴奋地踏上了回家的道路！
+10,situational,作家從超市回家,興奮,constraint,作家從超市喜氣洋洋地回到家！
+10,situational,作家從超市回家,興奮,fewshot,太棒了！作家终于从超市买完书回家了。
+11,situational,護士在便利商店準備報告,高興,baseline,护士在便利商店愉快地准备报告，心中充满了工作的满足感。
+11,situational,護士在便利商店準備報告,高興,constraint,護士在便利商店興奮地整理報告，因為她很快就能完成工作了。
+11,situational,護士在便利商店準備報告,高興,fewshot,太棒了！护士在便利商店准备报告，真是效率高啊！
+11,situational,護士在便利商店準備報告,悲傷,baseline,護士在那家熟悉的便利商店，孤獨地整理著那份似乎再也無人需要的報告，心中泛起一股難以言喻的悲傷。
+11,situational,護士在便利商店準備報告,悲傷,constraint,护士在便利店里默默地整理着报告，心中充满了无尽的忧伤。
+11,situational,護士在便利商店準備報告,悲傷,fewshot,"悲傷版本：
+護士在便利商店準備報告，這件事總是讓人心情沉重。"
+11,situational,護士在便利商店準備報告,憤怒,baseline,那護士怎麼能在這麼重要的時候跑去便利商店，完全不管他的報告！真是的！
+11,situational,護士在便利商店準備報告,憤怒,constraint,護士竟然在便利商店這種地方準備報告，這種事情也太扯了！
+11,situational,護士在便利商店準備報告,憤怒,fewshot,"愤怒版本：
+怎么还没到护士那里拿到报告？真是气人，明明就在便利商店，这不是明摆着让我浪费时间吗！"
+11,situational,護士在便利商店準備報告,恐懼,baseline,護士在便利商店裡小心翼翼地準備報告，唯恐有任何差錯。
+11,situational,護士在便利商店準備報告,恐懼,constraint,護士在便利商店裡忐忑地準備著報告，擔心會不會出什麼差錯。
+11,situational,護士在便利商店準備報告,恐懼,fewshot,"中立句子转为目标情绪的恐惧版本可以这样改写：
+
+中立句子：护士在便利商店准备报告。
+
+恐惧版本：天哪，护士竟然在便利商店准备报告，这未免太让人感到不安了。"
+11,situational,護士在便利商店準備報告,興奮,baseline,護士雀躍地奔向便利商店，迫不及待地開始準備報告！
+11,situational,護士在便利商店準備報告,興奮,constraint,護士在便利商店興奮地準備報告，因為她很快就要完成這個重要任務了！
+11,situational,護士在便利商店準備報告,興奮,fewshot,太棒了！护士在便利商店准备报告，真是意想不到的惊喜！
+12,situational,老師正在宿舍吃飯,高興,baseline,老師在宿舍里享受美味的午餐，心情格外好！
+12,situational,老師正在宿舍吃飯,高興,constraint,老師正在宿舍開心地享用美食！
+12,situational,老師正在宿舍吃飯,高興,fewshot,太棒了！老師正在宿舍享受美味的午餐。
+12,situational,老師正在宿舍吃飯,悲傷,baseline,老師一個人默默地在宿舍吃著冷冷的剩飯。
+12,situational,老師正在宿舍吃飯,悲傷,constraint,老師在那孤零零地吃著飯，宿舍裡一片寂靜，讓這meal的时光更加沉重。
+12,situational,老師正在宿舍吃飯,悲傷,fewshot,太遺憾了！老師正在宿舍吃飯。这样的表达方式增添了一丝悲伤的情绪，虽然实际情况并没有发生什么不幸的事情，但通过这种说法能够传达出一种遗憾或失落的情感。
+12,situational,老師正在宿舍吃飯,憤怒,baseline,老师竟然在宿舍吃飯，真是無法無天！
+12,situational,老師正在宿舍吃飯,憤怒,constraint,老師竟然在宿舍吃飯，這 Millennia 都什麼规矩了！
+12,situational,老師正在宿舍吃飯,憤怒,fewshot,老師竟然在宿舍吃飯，真是無法忍受！
+12,situational,老師正在宿舍吃飯,恐懼,baseline,老師正陰森地在宿舍裡吃飯，每一口都似乎在計較著什麼。
+12,situational,老師正在宿舍吃飯,恐懼,constraint,老师正默默地在宿舍里进食，空气中弥漫着一种令人不安的寂静。
+12,situational,老師正在宿舍吃飯,恐懼,fewshot,"中立句子转为目标情绪的恐怖版本可以这样改写：
+
+中立句子：老師正在宿舍吃飯。
+
+恐怖版本：難道老師此刻正躲在宿舍裡plotting一些可怕的事情嗎？真叫人不寒而栗。"
+12,situational,老師正在宿舍吃飯,興奮,baseline,老師在宿舍里大快朵颐，好不歡暢！
+12,situational,老師正在宿舍吃飯,興奮,constraint,老師在宿舍里大快朵頤地享用美食！
+12,situational,老師正在宿舍吃飯,興奮,fewshot,太棒了！老師竟然在宿舍吃飯，真是意想不到的驚喜！
+13,situational,畫家正在餐廳曬衣服,高興,baseline,畫家高興地在餐廳享受著陽光，晾晒他的作品。
+13,situational,畫家正在餐廳曬衣服,高興,constraint,畫家在餐廳裡愉快地 Hanging out 衣服，享受著這裡輕柔的微風。
+13,situational,畫家正在餐廳曬衣服,高興,fewshot,太棒了！画家竟然在餐厅晒衣服，没想到这样别致的创意！
+13,situational,畫家正在餐廳曬衣服,悲傷,baseline,画家用那件似乎承载着太多记忆的衣服，在这个空荡荡的餐厅里默默地晾晒，心中充满了无尽的哀伤和孤独。
+13,situational,畫家正在餐廳曬衣服,悲傷,constraint,畫家只能在這冷冷的餐廳角落默默曬著屬於他的 Clothes，心中 llened with a sense of loss and loneliness。
+13,situational,畫家正在餐廳曬衣服,悲傷,fewshot,太可惜了！画家今天正在餐厅晒衣服，天气似乎不适合外出活动。
+13,situational,畫家正在餐廳曬衣服,憤怒,baseline,這個该死的画家竟然在餐廳裡曬衣服！
+13,situational,畫家正在餐廳曬衣服,憤怒,constraint,這個該死的畫家竟然在餐廳裡曬他的破衣服！
+13,situational,畫家正在餐廳曬衣服,憤怒,fewshot,画家怎么能在餐厅晒衣服，真是无法容忍！
+13,situational,畫家正在餐廳曬衣服,恐懼,baseline,画家里突然传来一声惊呼，仿佛有什么可怕的事情发生，只见那位画家急急忙忙地将衣服从餐厅里收起来，空气中弥漫着一股不详的气氛。
+13,situational,畫家正在餐廳曬衣服,恐懼,constraint,畫家竟然在餐廳裡曬衣服，這場面實在太令人擔驚受怕了。
+13,situational,畫家正在餐廳曬衣服,恐懼,fewshot,"中立句子转为目标情绪的恐惧版本可以这样表达：
+
+中立句子：画家正在餐厅晒衣服。
+
+恐惧版本：天哪！画家竟然在餐厅晒衣服，这未免太不安全了。"
+13,situational,畫家正在餐廳曬衣服,興奮,baseline,畫家竟然在餐廳裡開起了一場即興的艺术展，挂满了他刚洗好的画作，真是令人兴奋不已！
+13,situational,畫家正在餐廳曬衣服,興奮,constraint,畫家竟然在餐廳裡開起了即時創作展，太驚喜了！
+13,situational,畫家正在餐廳曬衣服,興奮,fewshot,太棒了！画家正在餐厅晒衣服，真是个美好的意外惊喜！
+14,situational,農夫在捷運站等待朋友,高興,baseline,農夫在捷運站興奮地等待著與 FRIEND 的相聚！（注： FRIEND 為「朋友」的占位符，您可以替換為實際名字以增加個人化的高興情緒。）
+14,situational,農夫在捷運站等待朋友,高興,constraint,農夫在捷運站興奮地等待著朋友到来。
+14,situational,農夫在捷運站等待朋友,高興,fewshot,太棒了！農夫在捷運站等待朋友終於到了。
+14,situational,農夫在捷運站等待朋友,悲傷,baseline,農夫站在冷清的捷運站，心中默默期盼著朋友的身影，但周圍的寂靜和空無一人不禁让他感到一股無法言喻的悲傷與孤獨。
+14,situational,農夫在捷運站等待朋友,悲傷,constraint,"農夫在捷運站/waiting alone, 憂傷地望著来往的人群，希望能突然間看到朋友的身影。"
