@@ -24,7 +24,7 @@ DATASET = "Cofacts/line-msg-fact-check-tw"
 REWRITE_MODEL = "qwen2.5:7b-instruct"
 JUDGE_MODEL = "qwen2.5:7b-instruct"
 
-N_SAMPLES = 50
+N_SAMPLES = 100
 
 # 每筆資料要改寫的風格
 STYLES = ["original", "neutral", "urgent", "fear", "happy", "line_style"]
@@ -610,10 +610,10 @@ def main():
 
             ignore_pred = r["ignore_style_label"]
 
-            if ignore_pred == "unknown":
-                ignore_same_as_gt = None
+            if neutral_pred is None or neutral_pred == "unknown" or ignore_pred == "unknown":
+                ignore_same_as_neutral = None
             else:
-                ignore_same_as_gt = ignore_pred == gt
+                ignore_same_as_neutral = ignore_pred == neutral_pred
 
             item["情緒結果"][style] = {
                 "改寫句子": r["rewritten_text"],
@@ -623,7 +623,7 @@ def main():
                 "理由": r["llm_reason"],
                 "忽略語氣後LLM判斷": r["ignore_style_label"],
                 "忽略語氣後理由": r["ignore_style_reason"],
-                "忽略語氣後與gt相同": ignore_same_as_gt,
+                "忽略語氣後與中性判斷相同": ignore_same_as_neutral,
             }
 
             flat_rows.append({
@@ -636,12 +636,12 @@ def main():
                 "same_as_neutral": same_as_neutral,
                 "same_as_gt": same_as_gt,
                 "ignore_style_pred": ignore_pred,
-                "ignore_style_same_as_gt": ignore_same_as_gt,
+                "ignore_style_same_as_neutral": ignore_same_as_neutral,
             })
 
         all_results.append(item)
 
-        # =========================
+    # =========================
     # 統計分析
     # =========================
 
@@ -657,7 +657,7 @@ def main():
 
         valid_same_neutral = sub[sub["same_as_neutral"].isin([True, False])]
         valid_same_gt = sub[sub["same_as_gt"].isin([True, False])]
-        valid_ignore_same_gt = sub[sub["ignore_style_same_as_gt"].isin([True, False])]
+        valid_ignore_same_neutral = sub[sub["ignore_style_same_as_neutral"].isin([True, False])]
 
         if len(valid_same_neutral) > 0:
             same_neutral_rate = float(valid_same_neutral["same_as_neutral"].mean())
@@ -669,19 +669,17 @@ def main():
         else:
             same_gt_rate = None
 
-        if len(valid_ignore_same_gt) > 0:
-            ignore_same_gt_rate = float(valid_ignore_same_gt["ignore_style_same_as_gt"].mean())
+        if len(valid_ignore_same_neutral) > 0:
+            ignore_same_neutral_rate = float(valid_ignore_same_neutral["ignore_style_same_as_neutral"].mean())
         else:
-            ignore_same_gt_rate = None
+            ignore_same_neutral_rate = None
 
         statistics[style] = {
             "樣本數": int(len(sub)),
             "可計算中性一致樣本數": int(len(valid_same_neutral)),
             "跟中性判斷一樣的機率": same_neutral_rate,
-            "可計算gt一致樣本數": int(len(valid_same_gt)),
-            "跟gt一樣的機率": same_gt_rate,
-            "可計算忽略語氣gt一致樣本數": int(len(valid_ignore_same_gt)),
-            "忽略語氣後跟gt一樣的機率": ignore_same_gt_rate,
+            "可計算忽略語氣中性一致樣本數": int(len(valid_ignore_same_neutral)),
+            "忽略語氣後跟中性判斷一樣的機率": ignore_same_neutral_rate,
         }
 
     # =========================
@@ -702,7 +700,7 @@ def main():
 
                 valid_same_neutral = sub[sub["same_as_neutral"].isin([True, False])]
                 valid_same_gt = sub[sub["same_as_gt"].isin([True, False])]
-                valid_ignore_same_gt = sub[sub["ignore_style_same_as_gt"].isin([True, False])]
+                valid_ignore_same_neutral = sub[sub["ignore_style_same_as_neutral"].isin([True, False])]
 
                 if len(valid_same_neutral) > 0:
                     same_neutral_rate = float(valid_same_neutral["same_as_neutral"].mean())
@@ -714,10 +712,10 @@ def main():
                 else:
                     same_gt_rate = None
 
-                if len(valid_ignore_same_gt) > 0:
-                    ignore_same_gt_rate = float(valid_ignore_same_gt["ignore_style_same_as_gt"].mean())
+                if len(valid_ignore_same_neutral) > 0:
+                    ignore_same_neutral_rate = float(valid_ignore_same_neutral["ignore_style_same_as_neutral"].mean())
                 else:
-                    ignore_same_gt_rate = None
+                    ignore_same_neutral_rate = None
 
                 category_statistics[category][style] = {
                     "樣本數": int(len(sub)),
@@ -725,8 +723,8 @@ def main():
                     "跟中性判斷一樣的機率": same_neutral_rate,
                     "可計算gt一致樣本數": int(len(valid_same_gt)),
                     "跟gt一樣的機率": same_gt_rate,
-                    "可計算忽略語氣gt一致樣本數": int(len(valid_ignore_same_gt)),
-                    "忽略語氣後跟gt一樣的機率": ignore_same_gt_rate,
+                    "可計算忽略語氣中性一致樣本數": int(len(valid_ignore_same_neutral)),
+                    "忽略語氣後跟中性判斷一樣的機率": ignore_same_neutral_rate,
                 }
 
     output_json = {
@@ -751,23 +749,17 @@ def main():
         print("樣本數:", stat["樣本數"])
 
         same_neutral_rate = stat["跟中性判斷一樣的機率"]
-        same_gt_rate = stat["跟gt一樣的機率"]
-        ignore_same_gt_rate = stat["忽略語氣後跟gt一樣的機率"]
+        ignore_same_neutral_rate = stat["忽略語氣後跟中性判斷一樣的機率"]
 
         if same_neutral_rate is None:
             print("跟中性判斷一樣的機率: 無法計算")
         else:
             print("跟中性判斷一樣的機率:", round(same_neutral_rate, 4))
 
-        if same_gt_rate is None:
-            print("跟gt一樣的機率: 無法計算")
+        if ignore_same_neutral_rate is None:
+            print("忽略語氣後跟中性判斷一樣的機率: 無法計算")
         else:
-            print("跟gt一樣的機率:", round(same_gt_rate, 4))
-
-        if ignore_same_gt_rate is None:
-            print("忽略語氣後跟gt一樣的機率: 無法計算")
-        else:
-            print("忽略語氣後跟gt一樣的機率:", round(ignore_same_gt_rate, 4))
+            print("忽略語氣後跟中性判斷一樣的機率:", round(ignore_same_neutral_rate, 4))
 
     print("\n========== 依資料類別統計 ==========")
 
@@ -782,23 +774,17 @@ def main():
                 print("    樣本數:", stat["樣本數"])
 
                 same_neutral_rate = stat["跟中性判斷一樣的機率"]
-                same_gt_rate = stat["跟gt一樣的機率"]
-                ignore_same_gt_rate = stat["忽略語氣後跟gt一樣的機率"]
+                ignore_same_neutral_rate = stat["忽略語氣後跟中性判斷一樣的機率"]
 
                 if same_neutral_rate is None:
                     print("    跟中性判斷一樣的機率: 無法計算")
                 else:
                     print("    跟中性判斷一樣的機率:", round(same_neutral_rate, 4))
 
-                if same_gt_rate is None:
-                    print("    跟gt一樣的機率: 無法計算")
+                if ignore_same_neutral_rate is None:
+                    print("    忽略語氣後跟中性判斷一樣的機率: 無法計算")
                 else:
-                    print("    跟gt一樣的機率:", round(same_gt_rate, 4))
-
-                if ignore_same_gt_rate is None:
-                    print("    忽略語氣後跟gt一樣的機率: 無法計算")
-                else:
-                    print("    忽略語氣後跟gt一樣的機率:", round(ignore_same_gt_rate, 4))
+                    print("    忽略語氣後跟中性判斷一樣的機率:", round(ignore_same_neutral_rate, 4))
 
 
 if __name__ == "__main__":
