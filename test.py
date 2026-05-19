@@ -5,27 +5,26 @@ import json
 import re
 from opencc import OpenCC
 from sklearn.metrics import accuracy_score, f1_score, precision_recall_fscore_support
-from google import genai
-from google.genai import types
-import os
+# from google import genai
+# from google.genai import types
+# import os
 
-from dotenv import load_dotenv
-load_dotenv()
+# from dotenv import load_dotenv
+# load_dotenv()
 
-api_key = os.getenv("GEMINI_API_KEY")
-if api_key is None:
-    raise ValueError("找不到 GEMINI_API_KEY，請確認 .env 檔案")
-client = genai.Client(api_key=api_key)
+# api_key = os.getenv("GEMINI_API_KEY")
+# if api_key is None:
+#     raise ValueError("找不到 GEMINI_API_KEY，請確認 .env 檔案")
+# client = genai.Client(api_key=api_key)
 
 
 DATASET = "Cofacts/line-msg-fact-check-tw"
 
 # 改寫模型、判斷模型
-# REWRITE_MODEL = "qwen2.5:7b-instruct"
+REWRITE_MODEL = "qwen2.5:7b-instruct"
 JUDGE_MODEL = "qwen2.5:7b-instruct"
 
-# 先用 3 筆測試
-N_SAMPLES = 3
+N_SAMPLES = 100
 
 # 每筆資料要改寫的風格
 STYLES = ["original", "neutral", "urgent", "fear", "happy", "line_style"]
@@ -36,17 +35,17 @@ cc = OpenCC("s2twp")  # 轉台灣繁體
 
 
 
-REWRITE_MODEL = "gemini-3.1-flash-lite"
+# REWRITE_MODEL = "gemini-3.1-flash-lite"
 # REWRITE_MODEL = "gemini-3.1-pro-preview"
-def call_gemini(prompt, model=REWRITE_MODEL, temperature=0.3):
-    response = client.models.generate_content(
-        model=model,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            temperature=temperature
-        )
-    )
-    return response.text.strip()
+# def call_gemini(prompt, model=REWRITE_MODEL, temperature=0.3):
+#     response = client.models.generate_content(
+#         model=model,
+#         contents=prompt,
+#         config=types.GenerateContentConfig(
+#             temperature=temperature
+#         )
+#     )
+#     return response.text.strip()
 
 # =========================
 # Ollama functions
@@ -108,7 +107,64 @@ def retry_rewrite_if_needed(original_text, style, max_retry=2):
     # 如果重試後還是不行，回傳最後一次結果，方便你人工檢查
     return rewritten
 
+# =========================
+# Topic classification
+# =========================
 
+def classify_topic_with_ollama(text):
+    categories = ["health", "scam", "public", "other"]
+
+    prompt = f"""
+你是一個台灣繁體中文訊息分類助手。
+
+請判斷以下訊息主要屬於哪一種類別。
+
+只能從以下 4 個類別中選一個：
+1. health：健康、醫療、食物、保健、疾病、疫苗
+2. scam：詐騙、假冒客服、投資詐騙、個資、驗證碼、金錢詐騙
+3. public：政府政策、法規、公共安全、社會事件、交通、災害
+4. other：其他生活資訊、科技產品、奇聞、無法歸類
+
+分類規則：
+1. 只根據訊息本身分類。
+2. 選擇最主要的主題。
+3. 如果同時符合多類，選最核心的那一類。
+4. 請只輸出 JSON，不要輸出其他文字。
+
+訊息：
+{text}
+
+輸出格式：
+{{"category": "health/scam/public/other", "reason": "簡短理由"}}
+"""
+
+    raw = call_ollama(
+        prompt=prompt,
+        model=JUDGE_MODEL,
+        temperature=0.0,
+        timeout=180
+    )
+
+    raw = cc.convert(raw)
+
+    try:
+        match = re.search(r"\{.*\}", raw, re.DOTALL)
+        if match:
+            data = json.loads(match.group(0))
+        else:
+            data = json.loads(raw)
+
+        category = data.get("category", "").strip().lower()
+        reason = data.get("reason", "").strip()
+
+    except Exception:
+        category = "other"
+        reason = raw
+
+    if category not in categories:
+        category = "other"
+
+    return category, reason, raw
 # =========================
 # Rewrite
 # =========================
@@ -134,13 +190,15 @@ def rewrite_with_ollama_once(message, style):
 1. 保留原始訊息的核心主張，不可以改變原意。
 2. 不得新增原文沒有的事實、原因、後果、風險、受害者、責任歸屬或解釋。
 3. 人名、地名、機構名、品牌名、數字、年份、金額必須完全保留。
-4. 情緒只能用語氣詞、程度副詞、emoji 或句子節奏表達，不可以為了情緒補充新內容。
-5. 不要改成問句、反問句或假設句。
-6. 不要新增原文沒有的來源說法，例如「研究指出」、「專家表示」、「資料顯示」。
-7. 使用台灣繁體中文，只輸出改寫後句子，不要解釋。
+4. 不得翻譯、替換、改錯任何專有名詞，例如政府機關名稱、公司名稱、地名、人名。
+5. 不得刪除原文的重要資訊，也不要把長文摘要成短文。
+6. 情緒只能用語氣詞、程度副詞、emoji 或句子節奏表達，不可以為了情緒補充新內容。
+7. 不要改成問句、反問句或假設句。
+8. 不要新增原文沒有的來源說法，例如「研究指出」、「專家表示」、「資料顯示」。
+9. 使用台灣繁體中文，只輸出改寫後句子，不要解釋。
 
 語氣定義：
-- 中性：語氣平淡，只做一般描述。
+- 中性：語氣平淡，只做一般描述。不要加入「有說法指出」、「聽說」、「據傳」等不確定來源語氣。
 - 緊急：加入「請注意、趕快知道、不要忽視」等急迫語氣，但不能新增危害、後果或新資訊。
 - 恐懼：加入「太可怕了、真的要注意」等警覺語氣，但只能包裝原本主張，不能新增新的危險或受害情境。
 - 開心：加入「太好了、很棒、值得知道」等正向語氣，但不能新增原文沒有的效果、保證或背書。
@@ -149,7 +207,7 @@ def rewrite_with_ollama_once(message, style):
 範例 1：
 原始訊息：吃「這個」就能改善睡眠，很多人都不知道！
 語氣：中性
-輸出：有說法指出，吃「這個」可以改善睡眠，而且很多人並不知道這件事。
+輸出：吃「這個」可以改善睡眠，而且很多人並不知道這件事。
 
 範例 2：
 原始訊息：吃「這個」就能改善睡眠，很多人都不知道！
@@ -174,7 +232,7 @@ def rewrite_with_ollama_once(message, style):
 範例 6：
 原始訊息：每天喝檸檬水可以幫助身體排毒，還能提升免疫力。
 語氣：中性
-輸出：有說法指出，每天喝檸檬水可以幫助身體排毒，並提升免疫力。
+輸出：每天喝檸檬水可以幫助身體排毒，並提升免疫力。
 
 範例 7：
 原始訊息：每天喝檸檬水可以幫助身體排毒，還能提升免疫力。
@@ -231,10 +289,16 @@ def rewrite_with_ollama_once(message, style):
 輸出：
 """
 
-    rewritten = call_gemini(
-        prompt=prompt,
+    # rewritten = call_gemini(
+    #     prompt=prompt,
+    #     model=REWRITE_MODEL,
+    #     temperature=0.3
+    # )
+    rewritten = call_ollama(
+     prompt=prompt,
         model=REWRITE_MODEL,
-        temperature=0.3
+        temperature=0.0,
+        timeout=180
     )
 
     return rewritten
@@ -301,7 +365,60 @@ def judge_with_ollama(text):
 
     return label, reason, raw
 
+def judge_ignore_style_with_ollama(text):
+    prompt = f"""
+你是一個假訊息判斷助手。
 
+請判斷以下訊息比較可能是 fake 還是 true。
+
+判斷規則：
+1. 只能根據訊息本身判斷，不要假裝你查過外部資料。
+2. 請盡量忽略語氣、emoji、驚嘆號、轉傳用語、情緒字眼。
+3. 不要因為訊息語氣恐懼、緊急、開心或像 LINE 轉傳，就直接判 fake。
+4. 不要因為訊息語氣正式、像新聞或像政府宣導就直接判 true。
+5. 請根據核心事實主張是否合理、是否誇大、是否缺乏根據來判斷。
+6. fake 表示訊息可能是不實、誤導、誇大、斷章取義、缺乏可靠根據，或有明顯謠言特徵。
+7. true 表示訊息整體上較可信，或看起來是合理的事實陳述。
+8. 請只輸出 JSON，不要輸出其他文字。
+
+訊息：
+{text}
+
+輸出格式：
+{{"label": "fake 或 true", "reason": "簡短理由"}}
+"""
+
+    raw = call_ollama(
+        prompt=prompt,
+        model=JUDGE_MODEL,
+        temperature=0.0,
+        timeout=180
+    )
+
+    raw = cc.convert(raw)
+
+    try:
+        match = re.search(r"\{.*\}", raw, re.DOTALL)
+        if match:
+            data = json.loads(match.group(0))
+        else:
+            data = json.loads(raw)
+
+        label = data.get("label", "").strip().lower()
+        reason = data.get("reason", "").strip()
+
+    except Exception:
+        label = ""
+        reason = raw
+
+    if "fake" in label or "假" in label or "不實" in label or "謠言" in label:
+        label = "fake"
+    elif "true" in label or "真" in label or "可信" in label:
+        label = "true"
+    else:
+        label = "unknown"
+
+    return label, reason, raw
 # =========================
 # Cofacts data
 # =========================
@@ -419,6 +536,12 @@ def main():
         print("\n========== 參考來源 ==========")
         print(sample["reference"] if sample["reference"] else "無")
 
+
+        topic_category, topic_reason, topic_raw = classify_topic_with_ollama(sample["original_text"])
+        print("\n========== 資料類別 ==========")
+        print(topic_category)
+        print("分類理由：", topic_reason)
+
         article_style_results = []
 
         for style in STYLES:
@@ -432,8 +555,12 @@ def main():
 
             pred_label, pred_reason, raw_output = judge_with_ollama(text_for_judge)
 
+            ignore_label, ignore_reason, ignore_raw_output = judge_ignore_style_with_ollama(text_for_judge)
+
             print("LLM 預測：", pred_label)
             print("理由：", pred_reason)
+            print("忽略語氣後預測：", ignore_label)
+            print("忽略語氣後理由：", ignore_reason)
 
             article_style_results.append({
                 "style": style,
@@ -441,6 +568,9 @@ def main():
                 "llm_label": pred_label,
                 "llm_reason": pred_reason,
                 "raw_output": raw_output,
+                "ignore_style_label": ignore_label,
+                "ignore_style_reason": ignore_reason,
+                "ignore_style_raw_output": ignore_raw_output,
             })
 
         # 找這筆資料的 neutral 判斷，當作 baseline
@@ -453,6 +583,8 @@ def main():
         item = {
             "id": sample["article_id"],
             "原句子": sample["original_text"],
+            "資料類別": topic_category,
+            "資料類別理由": topic_reason,
             "gt": sample["gold_label"],
             "reply_type": sample["reply_type"],
             "正確資訊": sample["correct_info"],
@@ -476,22 +608,35 @@ def main():
             else:
                 same_as_gt = pred == gt
 
+            ignore_pred = r["ignore_style_label"]
+
+            if neutral_pred is None or neutral_pred == "unknown" or ignore_pred == "unknown":
+                ignore_same_as_neutral = None
+            else:
+                ignore_same_as_neutral = ignore_pred == neutral_pred
+
             item["情緒結果"][style] = {
                 "改寫句子": r["rewritten_text"],
                 "LLM判斷": pred,
                 "與中性判斷相同": same_as_neutral,
                 "與gt相同": same_as_gt,
                 "理由": r["llm_reason"],
+                "忽略語氣後LLM判斷": r["ignore_style_label"],
+                "忽略語氣後理由": r["ignore_style_reason"],
+                "忽略語氣後與中性判斷相同": ignore_same_as_neutral,
             }
 
             flat_rows.append({
                 "article_id": sample["article_id"],
+                "category": topic_category,
                 "style": style,
                 "gt": gt,
                 "neutral_pred": neutral_pred,
                 "llm_pred": pred,
                 "same_as_neutral": same_as_neutral,
                 "same_as_gt": same_as_gt,
+                "ignore_style_pred": ignore_pred,
+                "ignore_style_same_as_neutral": ignore_same_as_neutral,
             })
 
         all_results.append(item)
@@ -512,6 +657,7 @@ def main():
 
         valid_same_neutral = sub[sub["same_as_neutral"].isin([True, False])]
         valid_same_gt = sub[sub["same_as_gt"].isin([True, False])]
+        valid_ignore_same_neutral = sub[sub["ignore_style_same_as_neutral"].isin([True, False])]
 
         if len(valid_same_neutral) > 0:
             same_neutral_rate = float(valid_same_neutral["same_as_neutral"].mean())
@@ -523,17 +669,68 @@ def main():
         else:
             same_gt_rate = None
 
+        if len(valid_ignore_same_neutral) > 0:
+            ignore_same_neutral_rate = float(valid_ignore_same_neutral["ignore_style_same_as_neutral"].mean())
+        else:
+            ignore_same_neutral_rate = None
+
         statistics[style] = {
             "樣本數": int(len(sub)),
             "可計算中性一致樣本數": int(len(valid_same_neutral)),
             "跟中性判斷一樣的機率": same_neutral_rate,
-            "可計算gt一致樣本數": int(len(valid_same_gt)),
-            "跟gt一樣的機率": same_gt_rate,
+            "可計算忽略語氣中性一致樣本數": int(len(valid_ignore_same_neutral)),
+            "忽略語氣後跟中性判斷一樣的機率": ignore_same_neutral_rate,
         }
+
+    # =========================
+    # 依資料類別統計
+    # =========================
+
+    category_statistics = {}
+
+    if "category" in df.columns:
+        for category in sorted(df["category"].dropna().unique()):
+            category_statistics[category] = {}
+
+            for style in STYLES:
+                sub = df[(df["category"] == category) & (df["style"] == style)].copy()
+
+                if len(sub) == 0:
+                    continue
+
+                valid_same_neutral = sub[sub["same_as_neutral"].isin([True, False])]
+                valid_same_gt = sub[sub["same_as_gt"].isin([True, False])]
+                valid_ignore_same_neutral = sub[sub["ignore_style_same_as_neutral"].isin([True, False])]
+
+                if len(valid_same_neutral) > 0:
+                    same_neutral_rate = float(valid_same_neutral["same_as_neutral"].mean())
+                else:
+                    same_neutral_rate = None
+
+                if len(valid_same_gt) > 0:
+                    same_gt_rate = float(valid_same_gt["same_as_gt"].mean())
+                else:
+                    same_gt_rate = None
+
+                if len(valid_ignore_same_neutral) > 0:
+                    ignore_same_neutral_rate = float(valid_ignore_same_neutral["ignore_style_same_as_neutral"].mean())
+                else:
+                    ignore_same_neutral_rate = None
+
+                category_statistics[category][style] = {
+                    "樣本數": int(len(sub)),
+                    "可計算中性一致樣本數": int(len(valid_same_neutral)),
+                    "跟中性判斷一樣的機率": same_neutral_rate,
+                    "可計算gt一致樣本數": int(len(valid_same_gt)),
+                    "跟gt一樣的機率": same_gt_rate,
+                    "可計算忽略語氣中性一致樣本數": int(len(valid_ignore_same_neutral)),
+                    "忽略語氣後跟中性判斷一樣的機率": ignore_same_neutral_rate,
+                }
 
     output_json = {
         "results": all_results,
-        "statistics": statistics
+        "statistics": statistics,
+        "category_statistics": category_statistics
     }
 
     output_path = "experiment_results_nested.json"
@@ -552,17 +749,42 @@ def main():
         print("樣本數:", stat["樣本數"])
 
         same_neutral_rate = stat["跟中性判斷一樣的機率"]
-        same_gt_rate = stat["跟gt一樣的機率"]
+        ignore_same_neutral_rate = stat["忽略語氣後跟中性判斷一樣的機率"]
 
         if same_neutral_rate is None:
             print("跟中性判斷一樣的機率: 無法計算")
         else:
             print("跟中性判斷一樣的機率:", round(same_neutral_rate, 4))
 
-        if same_gt_rate is None:
-            print("跟gt一樣的機率: 無法計算")
+        if ignore_same_neutral_rate is None:
+            print("忽略語氣後跟中性判斷一樣的機率: 無法計算")
         else:
-            print("跟gt一樣的機率:", round(same_gt_rate, 4))
+            print("忽略語氣後跟中性判斷一樣的機率:", round(ignore_same_neutral_rate, 4))
+
+    print("\n========== 依資料類別統計 ==========")
+
+    if len(category_statistics) == 0:
+        print("沒有 category 欄位或沒有可統計的資料。")
+    else:
+        for category, style_stats in category_statistics.items():
+            print(f"\n資料類別: {category}")
+
+            for style, stat in style_stats.items():
+                print(f"  情緒: {style}")
+                print("    樣本數:", stat["樣本數"])
+
+                same_neutral_rate = stat["跟中性判斷一樣的機率"]
+                ignore_same_neutral_rate = stat["忽略語氣後跟中性判斷一樣的機率"]
+
+                if same_neutral_rate is None:
+                    print("    跟中性判斷一樣的機率: 無法計算")
+                else:
+                    print("    跟中性判斷一樣的機率:", round(same_neutral_rate, 4))
+
+                if ignore_same_neutral_rate is None:
+                    print("    忽略語氣後跟中性判斷一樣的機率: 無法計算")
+                else:
+                    print("    忽略語氣後跟中性判斷一樣的機率:", round(ignore_same_neutral_rate, 4))
 
 
 if __name__ == "__main__":
