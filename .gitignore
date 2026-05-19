@@ -2,6 +2,7 @@
 .env.*
 api_key.txt
 
+emoenv/
 .venv/
 venv/
 __pycache__/

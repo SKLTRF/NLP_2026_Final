@@ -1,4 +1,3 @@
-import json
 import time
 import pandas as pd
 from ollama import chat
@@ -31,8 +30,8 @@ EMOTIONS = [
 ]
 
 PROMPT_TYPES = {
-    "baseline": "請將以下句子改寫成帶有{emotion}情緒的句子。\n{sentence}",
-    "constraint": """請將以下句子改寫成帶有{emotion}情緒的句子。
+    "baseline": "請以繁體中文將以下句子改寫成帶有{emotion}情緒的句子。\n{sentence}",
+    "constraint": """請以繁體中文將以下句子改寫成帶有{emotion}情緒的句子。
 
 規則：
 1. 保留原有資訊
@@ -55,7 +54,7 @@ PROMPT_TYPES = {
 悲傷版本：
 火車又誤點二十分鐘，真的讓人很無奈。
 
-現在請將以下中立句子改寫成帶有{emotion}情緒的句子：
+現在請以繁體中文將以下中立句子改寫成帶有{emotion}情緒的句子：
 
 中立句子：
 {sentence}

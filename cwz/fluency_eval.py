@@ -23,6 +23,8 @@ df = pd.read_csv(INPUT_FILE)
 
 ppl_scores = []
 
+# Perplexity 是否要Normalize?
+
 for _, row in tqdm(df.iterrows(), total=len(df)):
 
     text = str(row["generated_sentence"])
