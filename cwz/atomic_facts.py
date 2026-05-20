@@ -61,10 +61,35 @@ def get_atomic_facts(text: str) -> list:
 
 【注意事項】
 1. 每一條事實必須是完整獨立的句子，包含明確的主詞、動詞與受詞。
-2. 若原句中使用了代名詞（如：他、它、該產品）或有省略主受詞的情況，請根據上下文「補齊或替換」成明確的名詞。
+2. 如果原句中使用了「他、它、這、該XX」等代名詞，或者省略了主詞/受詞，你必須根據上下文，將其「還原並補齊」為完整明確的名詞。絕對不能出現語意模糊的短句。
 3. 必須完全忽略任何純粹的情緒渲染、主觀語氣、宣導詞（例如：太好了、請注意）。
 4. 只保留客觀的事實描述、動作、時間、空間、因果關係或物理狀態。
 
+【正確範例一】
+文本：「這位敘利亞青年在德國勇敢地救下了嬰兒。為了表揚他，德國政府還給了他公民身份。」
+JSON 輸出：
+{{
+  "facts": [
+    "敘利亞青年在德國救下了嬰兒。",
+    "德國政府表揚該敘利亞青年。",
+    "德國政府給了該敘利亞青年公民身份。"
+  ]
+}}
+(注意：不可以寫成 "德國政府給了敘利亞公民身份"，必須把「他」明確還原成「該敘利亞青年」)
+
+【正確範例二】
+文本：「由美國團隊研發的 The Right Cup，產品杯壁會散發香味。就算加了白開水進去，它也可以唬弄大腦。」
+JSON 輸出：
+{{
+  "facts": [
+    "The Right Cup 由美國團隊研發。",
+    "The Right Cup 的產品杯壁會散發香味。",
+    "The Right Cup 可以唬弄大腦讓白開水變飲料。"
+  ]
+}}
+(注意：不可以寫成 "它可以唬弄大腦"，必須把「它」明確還原成 "The Right Cup")
+
+【正式任務】
 文本：「{text}」
 
 【請嚴格依據以下 JSON 格式輸出，不要包含任何額外的解釋文字】
@@ -106,20 +131,20 @@ def check_fact_additional(text: str, fact_to_check: str) -> dict:
 
 # ==================== 實驗測試運行 ====================
 if __name__ == "__main__":
-    original_text = "【微波炉和煤氣炉亦同】\n所以 “請不要忘記與親人分享”。如果非常緊急要接聴電話，要離開氣體10-12英尺左右，然後接電話。記住，你的安全也是你家人的安全。\n明友，記得轉發家庭主婦們！\n122016.Q"
-    rewritten_text = "太可怕了，【微波爐和煤氣爐亦同】所以「請不要忘記與親人分享」。如果非常緊急要接聽電話，要離開氣體10-12英尺左右，然後接電話。記得，你的安全也是你家人的安全！明友，記得轉發給家庭主婦們！"
+    original_text = "今天下午可能會下雨"
+    rewritten_text = "太氣人了！今天下午還可能下雨，明明之前天氣預報就說不會下雨，結果偏要跟我作對！"
 
-    print("=== 對原句進行代名詞預處理 ===")
-    tmp_original_text = resolve_pronouns(original_text)
-    print("預處理後的原句文本：\n", tmp_original_text)
-    if len(tmp_original_text) > 0:
-        original_text = tmp_original_text
+    # print("=== 對原句進行代名詞預處理 ===")
+    # tmp_original_text = resolve_pronouns(original_text)
+    # print("預處理後的原句文本：\n", tmp_original_text)
+    # if len(tmp_original_text) > 0:
+    #     original_text = tmp_original_text
 
-    print("=== 對改寫句進行代名詞預處理 ===")
-    tmp_rewritten_text = resolve_pronouns(rewritten_text)
-    print("預處理後的改寫句文本：\n", tmp_rewritten_text)
-    if len(tmp_rewritten_text) > 0:
-        rewritten_text = tmp_rewritten_text
+    # print("=== 對改寫句進行代名詞預處理 ===")
+    # tmp_rewritten_text = resolve_pronouns(rewritten_text)
+    # print("預處理後的改寫句文本：\n", tmp_rewritten_text)
+    # if len(tmp_rewritten_text) > 0:
+    #     rewritten_text = tmp_rewritten_text
 
     print("=== 正在拆解原句的原子事實 ===")
     original_facts = get_atomic_facts(original_text)
