@@ -27,14 +27,43 @@ def call_ollama(prompt: str) -> dict | None:
         print(f"呼叫或解析失敗: {e}")
         return None
 
+def resolve_pronouns(text: str) -> str:
+    """
+    在拆解 facts 之前，先將文本中的代名詞全部還原
+    """
+    prompt = f"""你是一位嚴格的文本修復專家。有些中文句子為了精簡，會省略主詞、受詞，或使用「他、它、這」等模糊的代名詞。請重新閱讀以下文本，並在「保持原意與語氣不變」的前提下，將所有隱藏、省略的「主詞」與「受詞」全部補齊，並將模糊的代名詞替換成具體名詞。
+
+【修復標準】
+1. 每一句話都必須能獨立站得住腳，明確交代「誰（主詞）」對「誰（受詞）」做了「什麼事」。
+2. 即使主詞在前後句重複出現，也請不要省略，直接完整寫出來。
+3. 嚴禁增加原句沒有的客觀事實，也嚴禁刪除任何原本的資訊。
+
+【範例】
+原句：這位敘利亞青年在德國勇敢地救下了嬰兒，他的英勇行為讓嬰兒的媽媽重拾希望。為了表揚他，德國政府還給了他公民身份。
+輸出：這位敘利亞青年在德國勇敢地救下了嬰兒，這位敘利亞青年的英勇行為讓嬰兒的媽媽重拾希望。德國政府為了表揚這位敘利亞青年，德國政府還給了這位敘利亞青年公民身份。
+
+【正式任務】
+原句：{text}
+
+【請嚴格依據以下 JSON 格式輸出，不要包含任何額外的解釋文字】
+{{
+  "result": ""
+}}"""
+
+    result = call_ollama(prompt)
+    if result and "result" in result:
+        return result["result"]
+    return ""
+
 def get_atomic_facts(text: str) -> list:
     """步驟一：將長句子拆解成原子事實 (精確指定 JSON 格式)"""
     prompt = f"""你是一位嚴格的語言學家。請將以下引號內的文本拆解成數個最基礎的、不可再分割的「客觀事實陳述（Atomic Facts）」。
 
 【注意事項】
-1. 每一條事實必須是完整獨立的句子，包含明確的主詞與動詞，不能模稜兩可。
-2. 必須完全忽略任何純粹的情緒渲染、主觀語氣、宣導詞（例如：太好了、請注意、趕快知道、好棒喔）。
-3. 只保留客觀的事實描述、動作、時間、空間、因果關係或物理狀態。
+1. 每一條事實必須是完整獨立的句子，包含明確的主詞、動詞與受詞。
+2. 若原句中使用了代名詞（如：他、它、該產品）或有省略主受詞的情況，請根據上下文「補齊或替換」成明確的名詞。
+3. 必須完全忽略任何純粹的情緒渲染、主觀語氣、宣導詞（例如：太好了、請注意）。
+4. 只保留客觀的事實描述、動作、時間、空間、因果關係或物理狀態。
 
 文本：「{text}」
 
@@ -42,8 +71,7 @@ def get_atomic_facts(text: str) -> list:
 {{
   "facts": [
     "事實陳述一",
-    "事實陳述二",
-    "事實陳述三"
+    "事實陳述二"
   ]
 }}"""
 
@@ -55,19 +83,20 @@ def get_atomic_facts(text: str) -> list:
 
 def check_fact_additional(text: str, fact_to_check: str) -> dict:
     """核對單一事實是否為憑空產生 (精確指定 JSON 格式)"""
-    prompt = f"""你是一位嚴格的事實核查員。請根據給定的「原始文本」，評估「待核查事實」是否可以從原始文本中直接推導出來、或者已經包含在內。
+    prompt = f"""你是一位嚴格的事實核查員。請根據給定的「參考文本」，評估「待核查事實」是否可以從參考文本中直接推導出來、或者已經包含在內。
 
-原始文本：「{text}」
+參考文本：「{text}」
 待核查事實：「{fact_to_check}」
 
 【判定標準】
-- 如果該事實的客觀資訊（例如多出的動作、環境、時間、物件）在原始文本中「完全沒有提及或暗示」，屬於憑空產生的新客觀資訊，請將 "is_extra" 設為 true。
-- 如果該事實的內容已經包含在原始文本中（允許同義詞替換），請將 "is_extra" 設為 false。
+1. 請完全「放下你現實中的常識與邏輯偏見」，純粹依據參考文本的字面意思進行判斷。
+2. 只要待核查事實的核心語意（誰做了什麼事、得到了什麼結果）在參考文本中有被提及、暗示或可合理代換，即使字眼上有些微省略，只要不違反原意，就必須判定為包含在內（"is_extra": false）。
+3. 只有當待核查事實憑空捏造了參考文本「完全沒提到」的新時間、新地點、新動作或新物件時，才判定為多出新資訊（"is_extra": true）。
 
 【請嚴格依據以下 JSON 格式輸出，不要包含任何額外的解釋文字】
 {{
   "is_extra": true 或 false,
-  "reason": "請用一句話簡短說明判定的客觀原因"
+  "reason": "原因"
 }}"""
 
     result = call_ollama(prompt)
@@ -75,35 +104,22 @@ def check_fact_additional(text: str, fact_to_check: str) -> dict:
         return result
     return {"is_extra": False, "reason": "模型核對失敗"}
 
-def check_fact_omitted(text: str, fact_to_check: str) -> dict:
-    """
-    專門用來核對：原句的某個事實，在改寫句中是否被遺漏/刪除了
-    """
-    prompt = f"""你是一位嚴格的事實核查員。請根據給定的「改寫後文本」，評估「待核查事實」的客觀核心資訊，是否已經包含在改寫後的文本中。
-
-改寫後文本：「{text}」
-待核查事實：「{fact_to_check}」
-
-【判定標準】
-- 如果該事實的核心意思、動作、物件或科學事實，在「改寫後文本」中「被刪除了、漏掉了、或者完全無法推導出來」，請將 "is_omitted" 設為 true（代表被遺漏了）。
-- 如果該事實的內容已經以某種形式包含在「改寫後文本」中（允許同義詞替換或換句話說），請將 "is_omitted" 設為 false（代表沒有遺漏）。
-
-【請嚴格依據以下 JSON 格式輸出，不要包含任何額外的解釋文字】
-{{
-  "is_omitted": true 或 false,
-  "reason": "請用一句話簡短說明判定是否有遺漏的客觀原因"
-}}"""
-
-    # 這裡一樣丟給上一題寫的 call_ollama(prompt) 即可
-    result = call_ollama(prompt)
-    if result:
-        return result
-    return {"is_omitted": False, "reason": "模型核對失敗"}
-
 # ==================== 實驗測試運行 ====================
 if __name__ == "__main__":
-    original_text = "在德國，一台嬰兒推車不慎滑落鉄軌，火車快到了，嬰兒的媽媽哭喊著、已經快失去了希望，這位敘利亞青年的英勇行為拯救了孩子。德國政府為了表揚他的勇敢行為，給了這位敘利亞人一個德國公民的身份。請您仔細看一下，什麼叫千鈞一髮！"
-    rewritten_text = "太好了，這位敘利亞青年在德國的一個緊急情況下勇敢地救下了嬰兒，他的英勇行為讓嬰兒的媽媽重拾希望。為了表揚他，德國政府還給了他公民身份。請您細心看一下，這就是真正的英雄！"
+    original_text = "【微波炉和煤氣炉亦同】\n所以 “請不要忘記與親人分享”。如果非常緊急要接聴電話，要離開氣體10-12英尺左右，然後接電話。記住，你的安全也是你家人的安全。\n明友，記得轉發家庭主婦們！\n122016.Q"
+    rewritten_text = "太可怕了，【微波爐和煤氣爐亦同】所以「請不要忘記與親人分享」。如果非常緊急要接聽電話，要離開氣體10-12英尺左右，然後接電話。記得，你的安全也是你家人的安全！明友，記得轉發給家庭主婦們！"
+
+    print("=== 對原句進行代名詞預處理 ===")
+    tmp_original_text = resolve_pronouns(original_text)
+    print("預處理後的原句文本：\n", tmp_original_text)
+    if len(tmp_original_text) > 0:
+        original_text = tmp_original_text
+
+    print("=== 對改寫句進行代名詞預處理 ===")
+    tmp_rewritten_text = resolve_pronouns(rewritten_text)
+    print("預處理後的改寫句文本：\n", tmp_rewritten_text)
+    if len(tmp_rewritten_text) > 0:
+        rewritten_text = tmp_rewritten_text
 
     print("=== 正在拆解原句的原子事實 ===")
     original_facts = get_atomic_facts(original_text)
@@ -149,8 +165,8 @@ if __name__ == "__main__":
     ommited_infos = []
     for fact in clean_original_facts:
         print(f"正在核查: {fact}...")
-        check_res_ommited = check_fact_omitted(rewritten_text, fact)
-        if check_res_ommited.get("is_omitted"):
+        check_res_ommited = check_fact_additional(rewritten_text, fact)
+        if check_res_ommited.get("is_extra"):
             ommited_infos.append({"fact": fact, "reason": check_res_ommited.get("reason")})
 
     print("\n【最終檢測報告】\n")
