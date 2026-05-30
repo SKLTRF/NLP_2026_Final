@@ -1,6 +1,7 @@
 import json
 import os
 import time
+import random
 from openai import OpenAI
 from dotenv import load_dotenv
 
@@ -20,12 +21,12 @@ client = OpenAI(
 MODEL_NAME = "meta/llama-3.3-70b-instruct"
 
 def call_api(prompt: str) -> dict | None:
-    """呼叫 NVIDIA 託管的模型，具備 JSON 強制輸出與 429 自動重試機制"""
-    # 💡 基礎基礎防禦延遲（可以降回 1 秒，因為後面有強大的重試機制頂著）
-    time.sleep(1)
+    """呼叫 NVIDIA 託管的模型，具備隨機指數退避的 429 頑強重試機制"""
+    # 基礎延遲
+    time.sleep(1.5)
 
-    max_retries = 10       # 最大重試次數
-    base_delay = 4        # 遇到 429 時的起始等待秒數
+    max_retries = 20       # 最大重試次數
+    base_delay = 2        # 遇到 429 時的起始等待秒數
 
     for attempt in range(max_retries):
         try:
@@ -39,7 +40,6 @@ def call_api(prompt: str) -> dict | None:
                 stream=False
             )
 
-            # 提取思維鏈
             reasoning = getattr(completion.choices[0].message, "reasoning", None) or getattr(completion.choices[0].message, "reasoning_content", None)
             if reasoning:
                 print(f"💡 思維鏈: {reasoning}")
@@ -49,20 +49,18 @@ def call_api(prompt: str) -> dict | None:
 
         except Exception as e:
             error_msg = str(e)
-            # 偵測是否為 429 頻率限制錯誤
             if "429" in error_msg or "Too Many Requests" in error_msg:
-                # 計算退避時間：第 0 次重試等 4s, 第 1 次等 8s, 第 2 次等 16s...
-                delay = base_delay * (2 ** attempt)
-                print("⚠️ 觸發 NVIDIA NIM 頻率限制 (429)。")
-                print(f"   [重試提示] 正在進行第 {attempt + 1}/{max_retries} 次重試，將等待 {delay} 秒後再次挑戰...")
+                # 💡 關鍵優化：指數等待 + 隨機抖動 (Jitter)，防止與雲端其他請求同步撞車
+                delay = (base_delay * (2 ** attempt)) + random.uniform(1, 2)
+                print("⚠️ NVIDIA 雲端塞車 (429 Too Many Requests)...")
+                print(f"   [進度提示] 正在進行第 {attempt + 1}/{max_retries} 次重試，將原地打瞌睡 {delay:.2f} 秒後重新挑戰...")
                 time.sleep(delay)
-                continue # 跳到下一次迴圈重新呼叫 API
+                continue
             else:
-                # 如果是其他類型的錯誤（例如 401 密鑰錯、JSON 解析失敗等），就直接報錯，不浪費時間重試
-                print(f"❌ NVIDIA API 發生非 429 錯誤或解析失敗: {e}")
+                print(f"❌ API 發生非 429 錯誤: {e}")
                 return None
 
-    print(f"❌ 已達到最大重試次數 ({max_retries})，依然無法解決 429 限制。")
+    print(f"❌ 已經重試了 {max_retries} 次，雲端依然塞爆，這筆資料暫時放棄。")
     return None
 
 def resolve_pronouns(text: str) -> str:
