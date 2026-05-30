@@ -1,33 +1,69 @@
 import json
 import os
 import time
-import requests
+from openai import OpenAI
+from dotenv import load_dotenv
 
-# 設定 Ollama 參數
-OLLAMA_URL = "http://localhost:11434/api/chat"
-OLLAMA_MODEL = "qwen2.5:7b-instruct"
+# 自動讀取專案目錄下的 .env 檔案
+load_dotenv()
 
-def call_ollama(prompt: str) -> dict | None:
-    """呼叫 Ollama 並強制要求 JSON 輸出"""
-    payload = {
-        "model": OLLAMA_MODEL,
-        "messages": [{"role": "user", "content": prompt}],
-        "stream": False,
-        "options": {"temperature": 0.0},  # 設為 0.0 確保結構與邏輯穩定
-        "format": "json",  # 強制 Ollama 啟用內建的 JSON Mode
-    }
+# 初始化 NVIDIA OpenAI 客户端
+NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
+if not NVIDIA_API_KEY:
+    raise ValueError("❌ 找不到 NVIDIA_API_KEY，請確認 .env 檔案配置正確。")
 
-    try:
-        response = requests.post(OLLAMA_URL, json=payload)
-        if response.status_code == 200:
-            content = response.json()["message"]["content"]
+client = OpenAI(
+    base_url="https://integrate.api.nvidia.com/v1",
+    api_key=NVIDIA_API_KEY
+)
+
+MODEL_NAME = "meta/llama-3.3-70b-instruct"
+
+def call_api(prompt: str) -> dict | None:
+    """呼叫 NVIDIA 託管的模型，具備 JSON 強制輸出與 429 自動重試機制"""
+    # 💡 基礎基礎防禦延遲（可以降回 1 秒，因為後面有強大的重試機制頂著）
+    time.sleep(1)
+
+    max_retries = 10       # 最大重試次數
+    base_delay = 4        # 遇到 429 時的起始等待秒數
+
+    for attempt in range(max_retries):
+        try:
+            completion = client.chat.completions.create(
+                model=MODEL_NAME,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0.1,
+                top_p=0.95,
+                max_tokens=16384,
+                response_format={"type": "json_object"},
+                stream=False
+            )
+
+            # 提取思維鏈
+            reasoning = getattr(completion.choices[0].message, "reasoning", None) or getattr(completion.choices[0].message, "reasoning_content", None)
+            if reasoning:
+                print(f"💡 思維鏈: {reasoning}")
+
+            content = completion.choices[0].message.content
             return json.loads(content)
-        else:
-            print(f"Ollama 回傳錯誤碼: {response.status_code}")
-            return None
-    except Exception as e:
-        print(f"呼叫或解析失敗: {e}")
-        return None
+
+        except Exception as e:
+            error_msg = str(e)
+            # 偵測是否為 429 頻率限制錯誤
+            if "429" in error_msg or "Too Many Requests" in error_msg:
+                # 計算退避時間：第 0 次重試等 4s, 第 1 次等 8s, 第 2 次等 16s...
+                delay = base_delay * (2 ** attempt)
+                print("⚠️ 觸發 NVIDIA NIM 頻率限制 (429)。")
+                print(f"   [重試提示] 正在進行第 {attempt + 1}/{max_retries} 次重試，將等待 {delay} 秒後再次挑戰...")
+                time.sleep(delay)
+                continue # 跳到下一次迴圈重新呼叫 API
+            else:
+                # 如果是其他類型的錯誤（例如 401 密鑰錯、JSON 解析失敗等），就直接報錯，不浪費時間重試
+                print(f"❌ NVIDIA API 發生非 429 錯誤或解析失敗: {e}")
+                return None
+
+    print(f"❌ 已達到最大重試次數 ({max_retries})，依然無法解決 429 限制。")
+    return None
 
 def resolve_pronouns(text: str) -> str:
     """
@@ -52,7 +88,7 @@ def resolve_pronouns(text: str) -> str:
   "result": ""
 }}"""
 
-    result = call_ollama(prompt)
+    result = call_api(prompt)
     if result and "result" in result:
         return result["result"]
     return ""
@@ -102,7 +138,7 @@ JSON 輸出：
   ]
 }}"""
 
-    result = call_ollama(prompt)
+    result = call_api(prompt)
     # 確保拿出來的一定是 list
     if result and "facts" in result:
         return result["facts"]
@@ -126,7 +162,7 @@ def check_fact_additional(text: str, fact_to_check: str) -> dict:
   "reason": "原因"
 }}"""
 
-    result = call_ollama(prompt)
+    result = call_api(prompt)
     if result:
         return result
     return {"is_extra": False, "reason": "模型核對失敗"}
