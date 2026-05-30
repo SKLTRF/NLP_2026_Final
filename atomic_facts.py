@@ -1,4 +1,6 @@
 import json
+import os
+import time
 import requests
 
 # 設定 Ollama 參數
@@ -129,8 +131,137 @@ def check_fact_additional(text: str, fact_to_check: str) -> dict:
         return result
     return {"is_extra": False, "reason": "模型核對失敗"}
 
-# ==================== 實驗測試運行 ====================
-if __name__ == "__main__":
+def process_json(input_file_path: str, output_file_path: str):
+    """
+    讀取資料後，直接在原 JSON 結構上「原地插入」詳細的事實列表與數量統計，
+    並即時覆蓋寫入輸出檔案，支援中斷點續傳。
+    """
+    # 1. 決定資料來源：如果已經有跑過一半的輸出檔，就從輸出檔繼續跑；否則讀取輸入檔
+    if os.path.exists(output_file_path):
+        print("🔄 偵測到已存在的輸出檔案，將從該檔案繼續增量處理（中斷點續傳）。")
+        current_file_to_load = output_file_path
+    else:
+        if not os.path.exists(input_file_path):
+            print(f"❌ 找不到輸入檔案：{input_file_path}")
+            return
+        current_file_to_load = input_file_path
+
+    with open(current_file_to_load, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    tasks = data.get("results", [])
+    print(f"📋 目前檔案中共有 {len(tasks)} 筆資料。")
+
+    # 2. 判斷哪些 ID 已經被我們「插入過事實統計」了
+    processed_ids = set()
+    for item in tasks:
+        item_id = item.get("id")
+        emotion_data = item.get("情緒結果", {})
+        for detail in emotion_data.values():
+            if isinstance(detail, dict) and "新增事實數量" in detail:
+                processed_ids.add(item_id)
+                break
+
+    if processed_ids:
+        print(f"⏭️ 已跳過 {len(processed_ids)} 筆過去已經計算完畢的資料。")
+
+    # 3. 開始逐筆處理未完成的任務
+    for index, item in enumerate(tasks, start=1):
+        item_id = item.get("id", f"unknown-{index}")
+
+        if item_id in processed_ids:
+            continue
+
+        print("\n" + "="*70)
+        print(f"🚀 [{index}/{len(tasks)}] 正在處理 ID: {item_id}")
+        print("="*70)
+        start_time = time.time()
+
+        # --- [過程印出] 處理原句 ---
+        original_text = item.get("原句子", "")
+        print(f"\n📝【原句內容】: {original_text}")
+        print("🔍 正在提取原句原子事實...")
+
+        original_facts = get_atomic_facts(original_text)
+        clean_original_facts = []
+        for fact in original_facts:
+            if not check_fact_additional(original_text, fact).get("is_extra"):
+                clean_original_facts.append(fact)
+            else:
+                print(f"   ⚠️ 偵測到原句拆解幻覺，已剔除: {fact}")
+
+        print(f"✅ 原句有效原子事實 ({len(clean_original_facts)} 條):")
+        for f_fact in clean_original_facts:
+            print(f"   • {f_fact}")
+
+        # --- 處理各個情緒改寫句 ---
+        emotion_data = item.get("情緒結果", {})
+
+        for emotion_type, detail in emotion_data.items():
+            if not isinstance(detail, dict):
+                continue
+
+            if emotion_type == "original":
+                continue
+
+            rewritten_text = detail.get("改寫句子", "")
+            if not rewritten_text:
+                continue
+
+            print(f"\n🎬 ----------------【分析風格: {emotion_type}】----------------")
+            print(f"   【改寫內容】: {rewritten_text}")
+            print("   🔍 正在提取改寫句原子事實...")
+
+            # 提取改寫句原子事實並自檢
+            rewritten_facts = get_atomic_facts(rewritten_text)
+            clean_rewritten_facts = []
+            for fact in rewritten_facts:
+                if not check_fact_additional(rewritten_text, fact).get("is_extra"):
+                    clean_rewritten_facts.append(fact)
+                else:
+                    print(f"      ⚠️ 偵測到改寫句拆解幻覺，已剔除: {fact}")
+
+            print(f"   ✅ 改寫句有效原子事實 ({len(clean_rewritten_facts)} 條):")
+            for r_fact in clean_rewritten_facts:
+                print(f"      • {r_fact}")
+
+            # 交叉比對：計算【新增資訊】
+            extra_facts_list = []
+            print("   🔄 正在核查是否有 [新增資訊] (對照原句)...")
+            for fact in clean_rewritten_facts:
+                check_res = check_fact_additional(original_text, fact)
+                if check_res.get("is_extra"):
+                    extra_facts_list.append(fact)
+                    print(f"      ➕ 發現新增事實: {fact}")
+
+            # 交叉比對：計算【遺漏資訊】
+            omitted_facts_list = []
+            print("   🔄 正在核查是否有 [遺漏資訊] (對照改寫句)...")
+            for fact in clean_original_facts:
+                check_res = check_fact_additional(rewritten_text, fact)
+                if check_res.get("is_extra"):
+                    omitted_facts_list.append(fact)
+                    print(f"      ❌ 發現遺漏事實: {fact}")
+
+            # 💡 [原地插入欄位] 直接在同一層級寫入所有過程與結果
+            detail["原子事實列表"] = clean_rewritten_facts
+            detail["新增事實數量"] = len(extra_facts_list)
+            detail["新增事實內容"] = extra_facts_list
+            detail["遺漏事實數量"] = len(omitted_facts_list)
+            detail["遺漏事實內容"] = omitted_facts_list
+
+            print(f"   📊【{emotion_type} 統計】增: {len(extra_facts_list)} 條, 漏: {len(omitted_facts_list)} 條")
+
+        # 4. 每跑完一筆 ID，立刻把「整份被原地修改後的資料」覆蓋寫入檔案
+        with open(output_file_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+
+        elapsed_time = time.time() - start_time
+        print(f"\n💾 [存檔成功] ID {item_id} 已原地更新至新 JSON。耗時: {elapsed_time:.2f} 秒\n")
+
+    print(f"\n🎉 所有任務處理完成！最終結果已安全儲存在: {output_file_path}")
+
+def test():
     original_text = "今天下午可能會下雨"
     rewritten_text = "太氣人了！今天下午還可能下雨，明明之前天氣預報就說不會下雨，結果偏要跟我作對！"
 
@@ -199,3 +330,12 @@ if __name__ == "__main__":
     print(json.dumps(extra_infos, ensure_ascii=False, indent=2))
     print("\n=== 改寫句中遺漏掉的客觀事實 ===")
     print(json.dumps(ommited_infos, ensure_ascii=False, indent=2))
+
+# ==================== 實際運行測試 ====================
+if __name__ == "__main__":
+    # 請確保你的原始檔案放在同一個目錄下，或者填寫正確路徑
+    INPUT_JSON = "experiment_results_with_similarity.json"   # 你提供的那份帶有各種情緒改寫的原始 JSON
+    OUTPUT_JSON = "output_facts.json" # 計算完增減數量後，要輸出的新 JSON
+
+    # 執行主程式
+    process_json(INPUT_JSON, OUTPUT_JSON)
