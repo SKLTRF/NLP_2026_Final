@@ -5,8 +5,8 @@ from tqdm import tqdm
 
 # 設定模型與檔案路徑
 MODEL_NAME = "shibing624/text2vec-base-chinese"
-INPUT_JSON_FILE = "experiment_results_nested.json"
-OUTPUT_JSON_FILE = "experiment_results_with_similarity.json"  # 建議另存新檔，免得洗掉原始資料
+INPUT_JSON_FILE = "candy/llm_result_candy.json"
+OUTPUT_JSON_FILE = "candy/llm_result_candy_similarity.json"  # 建議另存新檔，免得洗掉原始資料
 
 print("Loading embedding model...")
 model = SentenceTransformer(MODEL_NAME)
