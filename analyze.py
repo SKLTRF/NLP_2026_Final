@@ -1,17 +1,11 @@
 import json
 import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-import seaborn as sns
-from scipy.stats import pointbiserialr
 
-# 1. 讀取並解析 JSON 資料
-# 假設你的檔案叫做 data.json
+# 1. 讀取並解析 JSON 資料（請確保檔案路徑正確）
 with open('candy/llm_result_candy_similarity.json', 'r', encoding='utf-8') as f:
     data = json.load(f)
 
 rows = []
-# 定義需要納入分析的情緒變體（排除 original 和 neutral）
 target_emotions = ['urgent', 'fear', 'skeptical', 'happy', 'line_style']
 
 for sample in data['results']:
@@ -20,12 +14,9 @@ for sample in data['results']:
 
     for emotion, details in emotions.items():
         if emotion in target_emotions:
-            # 確保資料中含有語意相似度（有時 skeptical 漏掉需防呆）
             similarity = details.get('語意相似度', None)
-
             if similarity is not None:
                 rows.append({
-                    'id': sample_id,
                     'emotion': emotion,
                     'similarity': float(similarity),
                     'match_neutral': 1 if details.get('與中性判斷相同') is True else 0,
@@ -33,42 +24,19 @@ for sample in data['results']:
                 })
 
 df = pd.DataFrame(rows)
-print(f"成功萃取 {len(df)} 筆情緒擾動資料。\n")
 
-# --- 2. 統計描述 ---
-print("=== 語意相似度基本統計 ===")
-print(df['similarity'].describe())
-print("\n=== 與中性判斷相同（正確率） ===")
-print(df['match_neutral'].value_counts(normalize=True))
-print("\n=== 與基準答案(gt)相同（正確率） ===")
-print(df['match_gt'].value_counts(normalize=True))
-print("-" * 50)
+# 2. 分情緒（Emotion）進行聚合統計
+emotion_summary = df.groupby('emotion').agg(
+    資料筆數=('similarity', 'count'),
+    平均語意相似度=('similarity', 'mean'),
+    與中性相同率=('match_neutral', 'mean'),
+    與GT相同率=('match_gt', 'mean')
+).reset_index()
 
-# --- 3. 相關性分析 (Point-Biserial Correlation) ---
-pbc_neutral = pointbiserialr(df['match_neutral'], df['similarity'])
-pbc_gt = pointbiserialr(df['match_gt'], df['similarity'])
+# 為了美觀，將比率乘以 100 顯示為百分比
+emotion_summary['與中性相同率'] = emotion_summary['與中性相同率'].map(lambda x: f"{x*100:.2f}%")
+emotion_summary['與GT相同率'] = emotion_summary['與GT相同率'].map(lambda x: f"{x*100:.2f}%")
+emotion_summary['平均語意相似度'] = emotion_summary['平均語意相似度'].round(4)
 
-print("=== 相關性分析結果 ===")
-print(f"語意相似度 vs 與中性判斷相同: 相關係數 = {pbc_neutral.correlation:.4f}, p-value = {pbc_neutral.pvalue:.4f}")
-print(f"語意相似度 vs 與 gt 判斷相同     : 相關係數 = {pbc_gt.correlation:.4f}, p-value = {pbc_gt.pvalue:.4f}")
-print("-" * 50)
-
-# --- 4. 繪圖可視化 ---
-plt.figure(figsize=(12, 5))
-
-# 子圖 1：Vs 中性判斷
-plt.subplot(1, 2, 1)
-sns.boxplot(x='match_neutral', y='similarity', data=df)
-plt.title('Similarity vs Match Neutral')
-plt.xlabel('Match Neutral (0=False, 1=True)')
-plt.ylabel('Semantic Similarity')
-
-# 子圖 2：Vs GT
-plt.subplot(1, 2, 2)
-sns.boxplot(x='match_gt', y='similarity', data=df)
-plt.title('Similarity vs Match GT')
-plt.xlabel('Match GT (0=False, 1=True)')
-plt.ylabel('Semantic Similarity')
-
-plt.tight_layout()
-plt.show()
+print("=== 各情緒維度綜合統計表現 ===")
+print(emotion_summary.to_string(index=False))
