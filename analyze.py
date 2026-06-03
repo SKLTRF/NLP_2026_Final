@@ -11,14 +11,13 @@ import matplotlib.font_manager as fm  # 👈 新增這行
 font_path = 'C:/Windows/Fonts/msjh.ttc'  # Windows 標準微軟正黑體路徑
 if os.path.exists(font_path):
     fm.fontManager.addfont(font_path)    # 強制加入 Matplotlib 字型庫
-    plt.rcParams['font.sans-serif'] = ['Microsoft JhengHei']
 else:
     # 備用方案（如果沒找到，試試微軟雅黑）
     alt_path = 'C:/Windows/Fonts/msyh.ttc'
     if os.path.exists(alt_path):
         fm.fontManager.addfont(alt_path)
-        plt.rcParams['font.sans-serif'] = ['Microsoft YaHei']
 
+plt.rcParams['font.sans-serif'] = ['Microsoft JhengHei', 'Arial Unicode MS', 'SimHei', 'sans-serif']
 plt.rcParams['axes.unicode_minus'] = False  # 正常顯示負號
 
 # 讀取具備雙相似度指標的 JSON
@@ -242,10 +241,6 @@ print("="*80)
 print("\n" + "="*80)
 print("=== 各情緒維度根據「與中性相似度」區間的百分比統計 ===")
 print("="*80)
-
-# 1. 設定畫圖的中文基礎字型（防止 Windows/Mac 畫圖時中文變成方塊）
-plt.rcParams['font.sans-serif'] = ['Microsoft JhengHei', 'Arial Unicode MS', 'SimHei', 'sans-serif']
-plt.rcParams['axes.unicode_minus'] = False # 正常顯示負號
 
 # 2. 定義切分區間與標籤
 bins = [0.0, 0.70, 0.75, 0.80, 0.825, 0.85, 0.875, 0.90, 0.925, 0.95, 0.975, 1.00]
