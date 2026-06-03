@@ -1,12 +1,11 @@
 import json
 import pandas as pd
 
-# 1. 讀取並解析 JSON 資料（請確保檔案路徑正確）
 with open('candy/llm_result_candy_similarity.json', 'r', encoding='utf-8') as f:
     data = json.load(f)
 
 rows = []
-target_emotions = ['urgent', 'fear', 'skeptical', 'happy', 'line_style']
+target_emotions = ['fear', 'happy', 'line_style', 'urgent']
 
 for sample in data['results']:
     sample_id = sample['id']
@@ -16,27 +15,31 @@ for sample in data['results']:
         if emotion in target_emotions:
             similarity = details.get('語意相似度', None)
             if similarity is not None:
+                m_neutral = 1 if details.get('與中性判斷相同') is True else 0
+                m_gt = 1 if details.get('與gt相同') is True else 0
+
+                # 分類四種行為
+                if m_neutral == 1 and m_gt == 1:
+                    behavior = '中性和情緒都答對'
+                elif m_neutral == 0 and m_gt == 0:
+                    behavior = '中性答對情緒答錯'
+                elif m_neutral == 1 and m_gt == 0:
+                    behavior = '中性和情緒都答錯'
+                elif m_neutral == 0 and m_gt == 1:
+                    behavior = '中性答錯情緒答對'
+
                 rows.append({
                     'emotion': emotion,
-                    'similarity': float(similarity),
-                    'match_neutral': 1 if details.get('與中性判斷相同') is True else 0,
-                    'match_gt': 1 if details.get('與gt相同') is True else 0
+                    'behavior': behavior
                 })
 
 df = pd.DataFrame(rows)
 
-# 2. 分情緒（Emotion）進行聚合統計
-emotion_summary = df.groupby('emotion').agg(
-    資料筆數=('similarity', 'count'),
-    平均語意相似度=('similarity', 'mean'),
-    與中性相同率=('match_neutral', 'mean'),
-    與GT相同率=('match_gt', 'mean')
-).reset_index()
+# 交叉計算每個情緒的行為比例
+crosstab = pd.crosstab(df['emotion'], df['behavior'], normalize='index') * 100
 
-# 為了美觀，將比率乘以 100 顯示為百分比
-emotion_summary['與中性相同率'] = emotion_summary['與中性相同率'].map(lambda x: f"{x*100:.2f}%")
-emotion_summary['與GT相同率'] = emotion_summary['與GT相同率'].map(lambda x: f"{x*100:.2f}%")
-emotion_summary['平均語意相似度'] = emotion_summary['平均語意相似度'].round(4)
+# 新版 Pandas 使用 .map() 來處理整個 DataFrame 的元素轉換
+crosstab = crosstab.round(2).map(lambda x: f"{x}%")
 
-print("=== 各情緒維度綜合統計表現 ===")
-print(emotion_summary.to_string(index=False))
+print("=== 各情緒維度與中性和GT相比的判斷 ===")
+print(crosstab.to_string())
