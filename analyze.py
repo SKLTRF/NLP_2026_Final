@@ -21,7 +21,7 @@ plt.rcParams['font.sans-serif'] = ['Microsoft JhengHei', 'Arial Unicode MS', 'Si
 plt.rcParams['axes.unicode_minus'] = False  # 正常顯示負號
 
 # 讀取具備雙相似度指標的 JSON
-with open('candy/rule_based_result_candy_similarity.json', 'r', encoding='utf-8') as f:
+with open('candy/llm_result_candy_similarity.json', 'r', encoding='utf-8') as f:
     data = json.load(f)
 
 rows = []
@@ -126,7 +126,7 @@ for emo in target_emotions:
 
 
 # =====================================================================
-# 📊 分析五：雙軌相關係數對比圖 (含 p-value 顯著性標記)
+# 📊 分析五：雙軌相關係數對比圖 (含 p-value 數字標記版)
 # =====================================================================
 print("\n正在生成相關係數對比圖表...")
 
@@ -174,8 +174,8 @@ for emo in target_emotions:
 # 轉換為專用 DataFrame
 df_corr = pd.DataFrame(corr_rows)
 
-# 2. 開始畫圖
-plt.figure(figsize=(12, 6))
+# 2. 開始畫圖 (稍微調整畫布高度，留出空間給兩行文字標籤)
+plt.figure(figsize=(13, 6.5))
 
 # 使用海軍藍與落日橘進行雙軌顏色對比
 ax = sns.barplot(
@@ -188,8 +188,7 @@ ax = sns.barplot(
     linewidth=0.7
 )
 
-# 3. 【黑魔法】動態計算並為每個柱子加上「數值 + 顯著性星星」
-# 軌道一與軌道二會分開儲存在 ax.containers 中
+# 3. 🎯 動態計算並為每個柱子加上「r 數值 + p-value 真實數字」
 for i, container in enumerate(ax.containers):
     track_name = df_corr['分析軌道'].unique()[i]
     track_df = df_corr[df_corr['分析軌道'] == track_name].reset_index(drop=True)
@@ -199,17 +198,17 @@ for i, container in enumerate(ax.containers):
         val = row['相關係數']
         pval = row['pvalue']
 
-        # 根據 p-value 決定星星數量
-        sig_star = ""
-        if pval < 0.01:
-            sig_star = "**"
-        elif pval < 0.05:
-            sig_star = "*"
+        # 💡 符合學術規範的 p-value 數字處理邏輯
+        if pval < 0.001:
+            p_str = "p<0.001"
+        else:
+            p_str = f"p={pval:.3f}"
 
-        labels.append(f"{val:.3f}{sig_star}")
+        # 💡 使用 \n 進行換行，r值在上、p值在下，視覺上最整齊好看
+        labels.append(f"r={val:.3f}\n({p_str})")
 
-    # 自動將標籤置頂或置底（若相關係數為負數）
-    ax.bar_label(container, labels=labels, padding=4, fontsize=9, fontweight='bold')
+    # 自動將標籤置頂或置底（若相關係數為負數），加大 padding 避免貼得太近
+    ax.bar_label(container, labels=labels, padding=6, fontsize=8.5, fontweight='bold')
 
 # 4. 圖表細節美化
 plt.title("雙軌模型表現相關係數對比圖 (Point-Biserial Correlation)", fontsize=14, fontweight='bold', pad=20)
@@ -219,10 +218,13 @@ plt.xlabel("情緒類別 / 總體指標", fontsize=12)
 # 畫一條 y=0 的基準線，方便看出正負相關
 plt.axhline(0, color='black', linewidth=0.8, linestyle='--')
 
-# 彈性調整 y 軸邊界，避免頂部文字被切掉
+# ⚠️ 關鍵修正：放寬 y 軸的上、下邊界邊距，確保雙行文字標籤絕對不會被圖表頂部或底部切掉
 y_min = df_corr['相關係數'].min()
 y_max = df_corr['相關係數'].max()
-plt.ylim(y_min - 0.1 if y_min < 0 else -0.05, y_max + 0.15)
+plt.ylim(
+    y_min - 0.20 if y_min < 0 else -0.10,
+    y_max + 0.25
+)
 
 plt.grid(axis='y', linestyle=':', alpha=0.6)
 plt.legend(title="分析軌道", loc='upper right', frameon=True)
@@ -231,7 +233,7 @@ plt.tight_layout()
 # 5. 儲存圖表
 output_corr_path = 'correlation_comparison_chart.png'
 plt.savefig(output_corr_path, dpi=300, bbox_inches='tight')
-print(f"🎉 相關係數對比圖已成功儲存至: {output_corr_path}")
+print(f"🎉 相關係數對比圖 (數字 p-value 版) 已成功儲存至: {output_corr_path}")
 print("="*80)
 
 # =====================================================================
