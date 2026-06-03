@@ -21,7 +21,7 @@ plt.rcParams['font.sans-serif'] = ['Microsoft JhengHei', 'Arial Unicode MS', 'Si
 plt.rcParams['axes.unicode_minus'] = False  # 正常顯示負號
 
 # 讀取具備雙相似度指標的 JSON
-with open('candy/llm_result_candy_similarity.json', 'r', encoding='utf-8') as f:
+with open('candy/rule_based_result_candy_similarity.json', 'r', encoding='utf-8') as f:
     data = json.load(f)
 
 rows = []
@@ -234,100 +234,126 @@ plt.savefig(output_corr_path, dpi=300, bbox_inches='tight')
 print(f"🎉 相關係數對比圖已成功儲存至: {output_corr_path}")
 print("="*80)
 
-
 # =====================================================================
-# === 分析四：相似度區間分層分析 (含 % 數統計與自動畫圖) ===
+# === 分析四：雙軌區間分層分析 (含「整體 Overall」與「原句相似度」) ===
 # =====================================================================
 print("\n" + "="*80)
-print("=== 各情緒維度根據「與中性相似度」區間的百分比統計 ===")
+print("=== 雙軌區間分層分析 (包含 Overall 整體統計) ===")
 print("="*80)
 
-# 2. 定義切分區間與標籤
+# 1. 修正區間與標籤 (修正原本標籤文字順序錯置的 Bug)
 bins = [0.0, 0.70, 0.75, 0.80, 0.825, 0.85, 0.875, 0.90, 0.925, 0.95, 0.975, 1.00]
-labels = ['<0.70', '0.70-0.75', '0.75-0.80', '0.80-0.85', '0.85-0.825', '0.825-0.875', '0.875-0.90', '0.90-0.925', '0.925-0.95', '0.95-0.975', '0.975-1.00']
-df['sim_bin'] = pd.cut(df['sim_to_neutral'], bins=bins, labels=labels, include_lowest=True)
+labels = ['<0.70', '0.70-0.75', '0.75-0.80', '0.80-0.825', '0.825-0.85', '0.85-0.875', '0.875-0.90', '0.90-0.925', '0.925-0.95', '0.95-0.975', '0.975-1.00']
 
-# 3. 計算各區間的「原始數量」，用來當作母數對照
-counts_table = pd.crosstab(index=[df['emotion'], df['sim_bin']], columns=df['behavior'])
-bin_totals = counts_table.sum(axis=1)
+# 2. 建立包含「Overall (整體)」的虛擬資料集 (因為 df 本身已排除中性，故直接複製即為所有情緒加總)
+df_overall = df.copy()
+df_overall['emotion'] = 'Overall (整體)'
+df_combined = pd.concat([df_overall, df], ignore_index=True)
 
-# 4. 計算各區間的「百分比 (%)」
-pct_table = pd.crosstab(index=[df['emotion'], df['sim_bin']], columns=df['behavior'], normalize='index') * 100
+# 3. 同時計算雙軌的分箱區間
+df_combined['bin_neutral'] = pd.cut(df_combined['sim_to_neutral'], bins=bins, labels=labels, include_lowest=True)
+df_combined['bin_original'] = pd.cut(df_combined['sim_to_original'], bins=bins, labels=labels, include_lowest=True)
 
-# 5. 美化表格：加上 % 記號，並把「區間總資料量」併入表格最前面顯示
-behavior_cols = ['中性和情緒都答對', '中性和情緒都答錯', '中性答對情緒答錯', '中性答錯情緒答對']
-existing_cols = [c for c in behavior_cols if c in pct_table.columns]
-
-formatted_pct_table = pct_table[existing_cols].round(2).map(lambda x: f"{x}%")
-formatted_pct_table.insert(0, '區間總數量(筆)', bin_totals)
-
-# 印出文字版百分比報告
-print(formatted_pct_table.to_string())
-print("="*80)
-
-
-# =====================================================================
-# 📊 自動化繪圖：為每個情緒生成一張累積百分比堆疊圖
-# =====================================================================
-print("\n正在生成視覺化圖表...")
-
-# 找出資料中所有實際存在的情緒
-emotions_to_plot = df['emotion'].unique()
+# 排序繪圖順序：將 Overall 放第一個，後面接各別情緒
+emotions_to_plot = ['Overall (整體)'] + [e for e in target_emotions if e in df['emotion'].unique()]
 n_emotions = len(emotions_to_plot)
 
-# 建立畫布：一盞燈分配給一個情緒類別
-fig, axes = plt.subplots(n_emotions, 1, figsize=(11, 4 * n_emotions), sharex=False)
-if n_emotions == 1:
-    axes = [axes]
-
-# 設定四象限行為的固定顏色，讓圖表更美觀、語意更清晰
+# 設定標準行為與顏色對齊
+behavior_cols = ['中性和情緒都答對', '中性和情緒都答錯', '中性答對情緒答錯', '中性答錯情緒答對']
 color_palette = {
-    '中性和情緒都答對': '#2ecc71',  # 綠色 (完美狀況)
-    '中性和情緒都答錯': '#95a5a6',  # 灰色 (模型本來就不會)
-    '中性答對情緒答錯': '#e74c3c',  # 紅色 (慘遭情緒劫持 - 重點觀察!)
-    '中性答錯情緒答對': '#3498db'   # 藍色 (意外的情緒流失反而答對)
+    '中性和情緒都答對': '#2ecc71',  # 綠色
+    '中性和情緒都答錯': '#95a5a6',  # 灰色
+    '中性答對情緒答錯': '#e74c3c',  # 紅色
+    '中性答錯情緒答對': '#3498db'   # 藍色
 }
 
+# -----------------------------------------------------------------
+# 📈 軌道一：與中性相似度 Bin 分析 (文字報告 + 繪圖)
+# -----------------------------------------------------------------
+print("\n[軌道一] 各情緒維度根據「與中性相似度」區間的百分比統計:")
+pct_neutral = pd.crosstab(index=[df_combined['emotion'], df_combined['bin_neutral']], columns=df_combined['behavior'], normalize='index') * 100
+counts_neutral = pd.crosstab(index=[df_combined['emotion'], df_combined['bin_neutral']], columns=df_combined['behavior']).sum(axis=1)
+
+existing_cols_n = [c for c in behavior_cols if c in pct_neutral.columns]
+fmt_neutral = pct_neutral[existing_cols_n].round(2).map(lambda x: f"{x}%")
+fmt_neutral.insert(0, '區間總數量(筆)', counts_neutral)
+print(fmt_neutral.to_string())
+print("-" * 80)
+
+print("正在生成軌道一視覺化圖表...")
+fig1, axes1 = plt.subplots(n_emotions, 1, figsize=(12, 4.5 * n_emotions), sharex=False)
+if n_emotions == 1: axes1 = [axes1]
+
 for i, emo in enumerate(emotions_to_plot):
-    # 篩選該情緒的資料
-    sub_df = df[df['emotion'] == emo]
-
-    # 計算該情緒在各區間的百分比，並補齊可能缺失的區間（避免畫圖斷代）
-    emo_pct = pd.crosstab(sub_df['sim_bin'], sub_df['behavior'], normalize='index') * 100
+    sub_df = df_combined[df_combined['emotion'] == emo]
+    emo_pct = pd.crosstab(sub_df['bin_neutral'], sub_df['behavior'], normalize='index') * 100
     emo_pct = emo_pct.reindex(labels).fillna(0)
-
-    # 確保行為欄位順序與顏色對齊
     current_colors = [color_palette[col] for col in emo_pct.columns if col in color_palette]
 
-    # 畫出 100% 堆疊長條圖
-    emo_pct.plot(
-        kind='bar',
-        stacked=True,
-        ax=axes[i],
-        color=current_colors,
-        width=0.6,
-        edgecolor='black',
-        linewidth=0.5
-    )
+    emo_pct.plot(kind='bar', stacked=True, ax=axes1[i], color=current_colors, width=0.6, edgecolor='black', linewidth=0.5)
 
-    # 加上該區間樣本數的文字標籤在長條圖上方 (防呆：若沒資料就不標)
-    emo_counts = pd.crosstab(sub_df['sim_bin'], sub_df['behavior']).sum(axis=1).reindex(labels).fillna(0)
+    # 加上樣本數標籤 n=
+    emo_counts = pd.crosstab(sub_df['bin_neutral'], sub_df['behavior']).sum(axis=1).reindex(labels).fillna(0)
     for idx, total_count in enumerate(emo_counts):
         if total_count > 0:
-            axes[i].text(idx, 102, f"n={int(total_count)}", ha='center', va='bottom', fontsize=9, fontweight='bold')
+            axes1[i].text(idx, 102, f"n={int(total_count)}", ha='center', va='bottom', fontsize=8, fontweight='bold')
 
-    # 美化個別子圖
-    axes[i].set_title(f"情緒類別: 【{emo}】 - 隨語意相似度變化的模型決策移轉圖", fontsize=13, fontweight='bold', pad=15)
-    axes[i].set_ylabel("所占百分比 (%)", fontsize=10)
-    axes[i].set_xlabel("與中性句之語意相似度區間", fontsize=10)
-    axes[i].set_ylim(0, 115) # 留空間給頂部的 n= 標籤
-    axes[i].grid(axis='y', linestyle='--', alpha=0.5)
-
-    # 將圖例（Legend）優雅地放在右側
-    axes[i].legend(title="模型判斷行為", bbox_to_anchor=(1.02, 1), loc='upper left', frameon=True)
+    axes1[i].set_title(f"【{emo}】軌道一：隨「與中性相似度」變化的模型決策移轉圖", fontsize=12, fontweight='bold', pad=12)
+    axes1[i].set_ylabel("所占百分比 (%)", fontsize=10)
+    axes1[i].set_xlabel("與中性句之語意相似度區間", fontsize=10)
+    axes1[i].set_ylim(0, 115)
+    axes1[i].grid(axis='y', linestyle='--', alpha=0.5)
+    axes1[i].legend(title="模型判斷行為", bbox_to_anchor=(1.01, 1), loc='upper left', frameon=True)
 
 plt.tight_layout()
-output_chart_path = 'similarity_behavior_stacked_chart.png'
-plt.savefig(output_chart_path, dpi=300, bbox_inches='tight')
-print(f"🎉 視覺化圖表已成功儲存至: {output_chart_path}")
+output_chart_neutral = 'similarity_behavior_stacked_chart_neutral.png'
+plt.savefig(output_chart_neutral, dpi=300, bbox_inches='tight')
+plt.close()
+print(f"🎉 軌道一圖表已儲存至: {output_chart_neutral}")
+
+
+# -----------------------------------------------------------------
+# 📈 軌道二：與原句相似度 Bin 分析 (文字報告 + 繪圖)
+# -----------------------------------------------------------------
+print("\n" + "-"*80)
+print("[軌道二] 各情緒維度根據「與原句相似度」區間的百分比統計:")
+pct_original = pd.crosstab(index=[df_combined['emotion'], df_combined['bin_original']], columns=df_combined['behavior'], normalize='index') * 100
+counts_original = pd.crosstab(index=[df_combined['emotion'], df_combined['bin_original']], columns=df_combined['behavior']).sum(axis=1)
+
+existing_cols_o = [c for c in behavior_cols if c in pct_original.columns]
+fmt_original = pct_original[existing_cols_o].round(2).map(lambda x: f"{x}%")
+fmt_original.insert(0, '區間總數量(筆)', counts_original)
+print(fmt_original.to_string())
+print("-" * 80)
+
+print("正在生成軌道二視覺化圖表...")
+fig2, axes2 = plt.subplots(n_emotions, 1, figsize=(12, 4.5 * n_emotions), sharex=False)
+if n_emotions == 1: axes2 = [axes2]
+
+for i, emo in enumerate(emotions_to_plot):
+    sub_df = df_combined[df_combined['emotion'] == emo]
+    emo_pct = pd.crosstab(sub_df['bin_original'], sub_df['behavior'], normalize='index') * 100
+    emo_pct = emo_pct.reindex(labels).fillna(0)
+    current_colors = [color_palette[col] for col in emo_pct.columns if col in color_palette]
+
+    emo_pct.plot(kind='bar', stacked=True, ax=axes2[i], color=current_colors, width=0.6, edgecolor='black', linewidth=0.5)
+
+    # 加上樣本數標籤 n=
+    emo_counts = pd.crosstab(sub_df['bin_original'], sub_df['behavior']).sum(axis=1).reindex(labels).fillna(0)
+    for idx, total_count in enumerate(emo_counts):
+        if total_count > 0:
+            axes2[i].text(idx, 102, f"n={int(total_count)}", ha='center', va='bottom', fontsize=8, fontweight='bold')
+
+    axes2[i].set_title(f"【{emo}】軌道二：隨「與原句相似度」變化的模型決策移轉圖", fontsize=12, fontweight='bold', pad=12)
+    axes2[i].set_ylabel("所占百分比 (%)", fontsize=10)
+    axes2[i].set_xlabel("與原句之語意相似度區間", fontsize=10)
+    axes2[i].set_ylim(0, 115)
+    axes2[i].grid(axis='y', linestyle='--', alpha=0.5)
+    axes2[i].legend(title="模型判斷行為", bbox_to_anchor=(1.01, 1), loc='upper left', frameon=True)
+
+plt.tight_layout()
+output_chart_original = 'similarity_behavior_stacked_chart_original.png'
+plt.savefig(output_chart_original, dpi=300, bbox_inches='tight')
+plt.close()
+print(f"🎉 軌道二圖表已儲存至: {output_chart_original}")
 print("=====================================================================")
