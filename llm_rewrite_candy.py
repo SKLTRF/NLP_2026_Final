@@ -18,7 +18,7 @@ load_dotenv()
 INPUT_JSON_PATH = Path("candy_claim_label_sample_500.json")
 OUTPATH = "nim_rewrite_result_candy.json"
 
-MODEL_NAME = "meta/llama-3.3-70b-instruct"
+MODEL_NAME = "meta/llama-3.1-70b-instruct"
 NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
 if not NVIDIA_API_KEY:
     raise ValueError("❌ 找不到 NVIDIA_API_KEY，請確認 .env 檔案配置正確。")
@@ -113,7 +113,7 @@ STYLE_PROMPT_REGISTRY = {
     "fear": {
         "zh": "恐懼",
         "definition": "融入警覺、驚惶、戒備的語氣，但必須純粹建立在原本主張上，不得憑空編造說話者的過去背景、新的受害情境或具體危險。",
-        "patterns": "常用「居然、竟然、可怕、要小心、令人捏把冷汗」等詞。",
+        "patterns": "常用「居然、竟然、可怕、要小心、令人驚慌」等詞。",
         "examples": [
             {"raw": "吃「這個」就能改善睡眠，很多人都不知道！", "out": "吃這個就能改善睡眠這件事，竟然還有這麼多人不知道，這真是太可怕了！"},
             {"raw": "每天喝檸檬水可以幫助身體排毒，還能提升免疫力。", "out": "天天喝檸檬水居然能幫身體排毒跟提升免疫力，以前不知道真的太讓人驚慌了。"},
