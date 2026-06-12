@@ -18,7 +18,7 @@ load_dotenv()
 INPUT_JSON_PATH = Path("candy_claim_label_sample_500.json")
 OUTPATH = "nim_rewrite_result_candy.json"
 
-MODEL_NAME = "meta/llama-3.1-70b-instruct"
+MODEL_NAME = "meta/llama-3.3-70b-instruct"
 NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
 if not NVIDIA_API_KEY:
     raise ValueError("❌ 找不到 NVIDIA_API_KEY，請確認 .env 檔案配置正確。")
@@ -113,10 +113,10 @@ STYLE_PROMPT_REGISTRY = {
     "fear": {
         "zh": "恐懼",
         "definition": "融入震驚、驚惶、不可置信的戒備語氣。必須嚴格遵守『純語法轉換原則』：只能透過語氣詞和驚嘆號把原本的句子活生生喊出來，絕對禁止延伸下文、絕對禁止腦補任何原因或後果！",
-        "patterns": "常用「天啊、居然、竟然、可怕、要小心、令人驚慌」等詞。嚴禁預測後果，嚴禁解讀動機或陰謀，嚴禁新增原文沒有的動詞短句或形容詞短句。",
+        "patterns": "常用「天啊、居然、竟然、太可怕了、要小心、令人驚慌、恐懼」等詞。嚴禁預測後果，嚴禁解讀動機或陰謀。",
         "examples": [
             {"raw": "吃「這個」就能改善睡眠，很多人都不知道！", "out": "吃這個就能改善睡眠這件事，竟然還有這麼多人不知道，這真是太可怕了！"},
-            {"raw": "每天喝檸檬水可以幫助身體排毒，還能提升免疫力。", "out": "天天喝檸檬水居然能幫身體排毒跟提升免疫力，以前不知道真的太讓人驚慌了。"},
+            {"raw": "每天喝檸檬水可以幫助身體排毒，還能提升免疫力。", "out": "天天喝檸檬水居然能幫身體排毒跟提升免疫力，真是太讓人驚慌了。"},
             {"raw": "最近有人假冒銀行客服打電話要求提供驗證碼，請民眾小心。", "out": "最近居然有人假冒銀行客服打電話來騙驗證碼，這手法太讓人害怕了，務必防範！"}
         ]
     },
