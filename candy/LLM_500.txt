@@ -1,0 +1,11 @@
+=================================================================
+Emotion      | Avg Sim (vs Original)  | Avg Sim (vs Neutral)
+=================================================================
+neutral      |                 0.9658 | 1.0000
+urgent       |                 0.8789 | 0.8753
+fear         |                 0.8897 | 0.8822
+skeptical    |                 0.8612 | 0.8592
+happy        |                 0.8471 | 0.8481
+line_style   |                 0.7918 | 0.7963
+=================================================================
+Saved completed results to candy/nim_rewrite_result_candy_500_with_similarity.json
