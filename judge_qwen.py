@@ -7,7 +7,7 @@ from opencc import OpenCC
 # =========================
 # 設定檔
 # =========================
-INPUT_FILE = "candy500/lamma3.3-70b-instruct_rewrite_result.json"  # 你的輸入檔案名稱
+INPUT_FILE = "candy500/llama3.3-70b-instruct_rewrite_result.json"  # 你的輸入檔案名稱
 OUTPUT_FILE = "candy500/qwen2.5-7b-instruct_judge_result.json"          # 輸出的結果檔案名稱
 JUDGE_MODEL = "qwen2.5:7b-instruct"
 
