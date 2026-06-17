@@ -21,7 +21,7 @@ plt.rcParams['font.sans-serif'] = ['Microsoft JhengHei', 'Arial Unicode MS', 'Si
 plt.rcParams['axes.unicode_minus'] = False  # 正常顯示負號
 
 # 讀取具備雙相似度指標的 JSON
-with open('candy/rule_based_result_candy_similarity.json', 'r', encoding='utf-8') as f:
+with open('candy500/qwen2.5-7b-instruct_judge_result_with_similarity.json', 'r', encoding='utf-8') as f:
     data = json.load(f)
 
 rows = []
