@@ -3,9 +3,9 @@ import json
 # ==========================================
 # 設定檔（請根據你的真實檔名修改）
 # ==========================================
-SOURCE_FILE = "candy500/llama3.3-70b-instruct_rewrite_result_with_similarity.json"  # 含有「相似度」的來源檔案
-TARGET_FILE = "candy500/llama3.3-70b-instruct_judge_result.json"      # 含有「LLM判斷」的目標檔案
-OUTPUT_FILE = "candy500/llama3.3-70b-instruct_judge_result_with_similarity.json"          # 合併後的輸出檔案
+SOURCE_FILE = "candy500/rule_based_candy_llama.json"  # 含有「相似度」的來源檔案
+TARGET_FILE = "candy500/rule_based_candy_qwen.json"      # 含有「LLM判斷」的目標檔案
+OUTPUT_FILE = "candy500/rule_based_candy_qwen_.json"          # 合併後的輸出檔案
 
 
 def merge_similarity_fields():
