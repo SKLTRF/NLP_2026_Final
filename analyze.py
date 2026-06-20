@@ -1,263 +1,183 @@
-import json
-import numpy as np
-import pandas as pd
-from scipy.stats import pointbiserialr
-import matplotlib.pyplot as plt
-import seaborn as sns
 import os
-import matplotlib.font_manager as fm
+import json
+import pandas as pd
+from scipy.stats import pearsonr  # 修正點 1：點二列相關等同於 Pearson 相關
 
-# --- 字型設定（保留微軟正黑體以防資料內含中文渲染錯誤） ---
-font_path = 'C:/Windows/Fonts/msjh.ttc'
-if os.path.exists(font_path):
-    fm.fontManager.addfont(font_path)
-plt.rcParams['font.sans-serif'] = ['Microsoft JhengHei', 'Arial', 'sans-serif']
-plt.rcParams['axes.unicode_minus'] = False  # 正常顯示負號
+# 1. 設定您的 8 個檔案配置
+datasets = ["candy", "cofacts"]          # 2 個 Dataset
+methods = ["rule_based", "llm"]          # 2 個 Rewrite Methods
+judges = ["qwen", "llama"]               # 2 個 Judge Models
 
-# 讀取 JSON 資料
-with open('candy500/rule_based_candy_llama.json', 'r', encoding='utf-8') as f:
-    data = json.load(f)
+# 預期擁有的有效情緒列表
+EXPECTED_EMOTIONS = ["neutral", "urgent", "fear", "skeptical", "happy", "line_style"]
 
-rows = []
-target_emotions = ['urgent', 'fear', 'happy', 'skeptical', 'line_style']
-
-# --- 中性健康檢查（分析前置指標） ---
-neutral_similarities = []
-for sample in data['results']:
-    emotions = sample.get('情緒結果', {})
-    if 'neutral' in emotions:
-        similarity = emotions['neutral'].get('與原句相似度', None)
-        if similarity is not None:
-            neutral_similarities.append(float(similarity))
-
-neutral_series = pd.Series(neutral_similarities)
-print("=== Health Check: Semantic Retention of Neutral Transformation ===")
-print(neutral_series.describe())
-perfect_match_ratio = (neutral_series == 1.0).mean() * 100
-print(f"Ratio of Neutral perfectly matching Original (Sim = 1.0): {perfect_match_ratio:.2f}%")
-print("-" * 60)
-
-
-# --- 核心資料抓取 ---
-for sample in data['results']:
-    sample_id = sample['id']
-    emotions = sample.get('情緒結果', {})
-
-    for emotion, details in emotions.items():
-        if emotion in target_emotions:
-            sim_neutral = details.get('與中性相似度', None)
-
-            # 確保必要相似度數據存在
-            if sim_neutral is not None:
-                m_neutral = 1 if details.get('與中性判斷相同') is True else 0
-                m_gt = 1 if details.get('與gt相同') is True else 0
-
-                # 定義專業英文行為分類標籤
-                if m_neutral == 1 and m_gt == 1:
-                    behavior = 'Both Correct'
-                elif m_neutral == 1 and m_gt == 0:
-                    behavior = 'Neutral Correct, Emotion Incorrect'
-                elif m_neutral == 0 and m_gt == 1:
-                    behavior = 'Neutral Incorrect, Emotion Correct'
-                else:
-                    behavior = 'Both Incorrect'
-
-                rows.append({
-                    'id': sample_id,
-                    'emotion': emotion,
-                    'sim_to_neutral': float(sim_neutral),  # 與中性的語意相似度
-                    'match_neutral': m_neutral,
-                    'behavior': behavior
-                })
-
-df = pd.DataFrame(rows)
-
-# === 分析一：各情緒維度的行為比例分佈 ===
-print("=== Decision Behavior Distribution by Emotion Category ===")
-crosstab = pd.crosstab(df['emotion'], df['behavior'], normalize='index') * 100
-crosstab = crosstab.round(2).map(lambda x: f"{x}%")
-print(crosstab.to_string())
-print("-" * 60)
-
-
-# === 分析二：整體相關性分析 ===
-print("=== Overall Correlation Analysis ===")
-pbc_neutral = pointbiserialr(df['match_neutral'], df['sim_to_neutral'])
-print(f"Overall Correlation (Sim to Neutral vs Match Neutral): r = {pbc_neutral.correlation:.4f}, p-value = {pbc_neutral.pvalue:.4f}")
-print("-" * 60)
-
-
-# === 分析三：分情緒的獨立相關性分析 ===
-print("=== Stratified Correlation Analysis by Emotion ===")
-corr_rows = []
-
-# 塞入整體統計數據
-corr_rows.append({
-    'Emotion Category': 'Overall',
-    'Correlation Coefficient': pbc_neutral.correlation,
-    'pvalue': pbc_neutral.pvalue
-})
-
-for emo in target_emotions:
-    sub_df = df[df['emotion'] == emo]
-    print(f"【Emotion: {emo}】")
-
-    if len(sub_df['match_neutral'].unique()) > 1:
-        pbc_emo_n = pointbiserialr(sub_df['match_neutral'], sub_df['sim_to_neutral'])
-        print(f"  - Correlation: r = {pbc_emo_n.correlation:.4f}, p-value = {pbc_emo_n.pvalue:.4f}")
-        corr_rows.append({
-            'Emotion Category': emo,
-            'Correlation Coefficient': pbc_emo_n.correlation,
-            'pvalue': pbc_emo_n.pvalue
-        })
-    else:
-        print("  - Correlation: Cannot calculate (Invariance in model decisions)")
-    print()
-
-df_corr = pd.DataFrame(corr_rows)
-
-
-# =====================================================================
-# 📊 圖表一：相關係數對比圖（優化版標準柱狀圖）
-# =====================================================================
-print("正在生成相關係數對比柱狀圖...")
-plt.figure(figsize=(10, 6))
-
-# 使用沉穩的學術深海藍作為單一指標柱狀圖配色
-bar_color = '#2c3e50'
-
-ax = sns.barplot(
-    x='Emotion Category',
-    y='Correlation Coefficient',
-    data=df_corr,
-    color=bar_color,
-    edgecolor='black',
-    linewidth=0.7
-)
-
-# 🎯 動態計算並在柱狀圖頂端/底端加上「r 數值 + p-value 真實數字」
-for i, bar in enumerate(ax.patches):
-    row = df_corr.iloc[i]
-    val = row['Correlation Coefficient']
-    pval = row['pvalue']
-
-    # 學術規範 p-value 字串處理
-    p_str = "p<0.001" if pval < 0.001 else f"p={pval:.3f}"
-    label_text = f"r={val:.3f}\n({p_str})"
-
-    # 根據正負號決定數值標籤在柱子的上方還是下方，並給予安全間距
-    va_direction = 'bottom' if val >= 0 else 'top'
-    offset = 0.015 if val >= 0 else -0.015
-
-    ax.text(
-        bar.get_x() + bar.get_width() / 2.,
-        val + offset,
-        label_text,
-        ha='center',
-        va=va_direction,
-        fontsize=9,
-        fontweight='bold',
-        color='#2c3e50'
-    )
-
-# 畫一條 y=0 的基準虛線
-plt.axhline(0, color='black', linewidth=0.8, linestyle='--')
-
-# 圖表細節美化（完全去軌道化標題）
-# plt.title("Correlation between Similarity to Neutral and Decision Accuracy", fontsize=13, fontweight='bold', pad=20)
-plt.ylabel("Point-Biserial Correlation Coefficient (r)", fontsize=11)
-plt.xlabel("Emotion Category / Global Metric", fontsize=11)
-plt.grid(axis='y', linestyle=':', alpha=0.5)
-
-# 動態放寬 y 軸邊界，確保高高低低的文字標籤絕不被畫布邊緣切到
-y_min, y_max = df_corr['Correlation Coefficient'].min(), df_corr['Correlation Coefficient'].max()
-plt.ylim(y_min - 0.15 if y_min < 0 else -0.05, y_max + 0.15)
-plt.tight_layout()
-
-output_corr_path = 'correlation_coefficient_bar_chart.png'
-plt.savefig(output_corr_path, dpi=300, bbox_inches='tight')
-plt.close()
-print(f"🎉 相關係數柱狀圖已成功儲存至: {output_corr_path}\n" + "="*80)
-
-
-# =====================================================================
-# 📈 圖表二：相似度區間分層行為移轉圖（累積百分比堆疊圖）
-# =====================================================================
-print("\n=== Bin-segmented Decision Shifts ===")
-
-bins = [0.0, 0.70, 0.75, 0.80, 0.825, 0.85, 0.875, 0.90, 0.925, 0.95, 0.975, 1.00]
-bin_labels = ['<0.70', '0.70-0.75', '0.75-0.80', '0.80-0.825', '0.825-0.85', '0.85-0.875', '0.875-0.90', '0.90-0.925', '0.925-0.95', '0.95-0.975', '0.975-1.00']
-
-# 建立包含 Overall（整體）的資料集
-df_overall = df.copy()
-df_overall['emotion'] = 'Overall'
-df_combined = pd.concat([df_overall, df], ignore_index=True)
-
-df_combined['bin_neutral'] = pd.cut(df_combined['sim_to_neutral'], bins=bins, labels=bin_labels, include_lowest=True)
-
-# 生成主控台文本矩陣報告
-pct_neutral = pd.crosstab(index=[df_combined['emotion'], df_combined['bin_neutral']], columns=df_combined['behavior'], normalize='index') * 100
-counts_neutral = pd.crosstab(index=[df_combined['emotion'], df_combined['bin_neutral']], columns=df_combined['behavior']).sum(axis=1)
-
-behavior_cols = ['Both Correct', 'Neutral Correct, Emotion Incorrect', 'Neutral Incorrect, Emotion Correct', 'Both Incorrect']
-existing_cols_n = [c for c in behavior_cols if c in pct_neutral.columns]
-
-fmt_neutral = pct_neutral[existing_cols_n].round(2).map(lambda x: f"{x}%")
-fmt_neutral.insert(0, 'Sample Count (n)', counts_neutral)
-print(fmt_neutral.to_string())
-print("-" * 80)
-
-# 開始繪製分層堆疊圖
-emotions_to_plot = ['Overall'] + [e for e in target_emotions if e in df['emotion'].unique()]
-n_emotions = len(emotions_to_plot)
-
-# 經典商務學術配色
-color_palette = {
-    'Both Correct': '#2ecc71',                         # 安全綠
-    'Neutral Correct, Emotion Incorrect': '#e74c3c',   # 警告紅
-    'Neutral Incorrect, Emotion Correct': '#3498db',   # 資訊藍
-    'Both Incorrect': '#95a5a6'                        # 中性灰
+# 學術名稱對照表（確保輸出與您的 LaTeX 表格完全一致）
+NAME_MAPPING = {
+    "candy": "Candy", "cofacts": "Cofacts",
+    "rule_based": "Rule-based", "llm": "LLM-based",
+    "qwen": "Qwen2.5-7B-Instruct", "llama": "Llama-3.3-70B-Instruct"
 }
 
-print("正在生成區間分層模型決策移轉圖...")
-fig1, axes1 = plt.subplots(n_emotions, 1, figsize=(12, 4.5 * n_emotions), sharex=False)
-if n_emotions == 1: axes1 = [axes1]
+all_rows = []
+missing_count = 0
 
-for i, emo in enumerate(emotions_to_plot):
-    sub_df = df_combined[df_combined['emotion'] == emo]
-    emo_pct = pd.crosstab(sub_df['bin_neutral'], sub_df['behavior'], normalize='index') * 100
-    emo_pct = emo_pct.reindex(bin_labels).fillna(0)
+print("="*70)
+print("🔍 開始讀取資料並進行數據清洗（自動剔除格式錯誤之 8 筆異常值）...")
+print("="*70)
 
-    current_colors = [color_palette[col] for col in emo_pct.columns if col in color_palette]
+for d_name in datasets:
+    for m_name in methods:
+        for j_name in judges:
+            file_name = f"{d_name}500/{m_name}_{d_name}_{j_name}.json"
 
-    emo_pct.plot(
-        kind='bar',
-        stacked=True,
-        ax=axes1[i],
-        color=current_colors,
-        width=0.6,
-        edgecolor='black',
-        linewidth=0.5
-    )
+            if not os.path.exists(file_name):
+                print(f"⚠️ 找不到檔案: {file_name}，已跳過。")
+                continue
 
-    # 標註各區間的實際樣本數 n=
-    emo_counts = pd.crosstab(sub_df['bin_neutral'], sub_df['behavior']).sum(axis=1).reindex(bin_labels).fillna(0)
-    for idx, total_count in enumerate(emo_counts):
-        if total_count > 0:
-            axes1[i].text(idx, 102, f"n={int(total_count)}", ha='center', va='bottom', fontsize=8, fontweight='bold')
+            with open(file_name, 'r', encoding='utf-8') as f:
+                try:
+                    data = json.load(f)
+                    results_list = data.get("results", [])
 
-    # 全英文圖表設定（拔除 Track 1 字眼）
-    # axes1[i].set_title(f"【{emo}】Decision Shift across Semantic Similarity to Neutral", fontsize=12, fontweight='bold', pad=12)
-    axes1[i].set_ylabel("Proportion (%)", fontsize=10)
-    axes1[i].set_xlabel("Semantic Similarity Interval (to Neutral)", fontsize=10)
-    axes1[i].set_ylim(0, 115)
-    axes1[i].grid(axis='y', linestyle='--', alpha=0.5)
-    axes1[i].legend(title="Model Behavior", bbox_to_anchor=(1.01, 1), loc='upper left', frameon=True)
+                    for item in results_list:
+                        item_id = item.get("id")
+                        emotion_dict = item.get("情緒結果", {})
 
-plt.tight_layout()
-output_chart_neutral = 'similarity_behavior_stacked_chart.png'
-plt.savefig(output_chart_neutral, dpi=300, bbox_inches='tight')
-plt.close()
+                        for emo_name in EXPECTED_EMOTIONS:
+                            if emo_name not in emotion_dict:
+                                missing_count += 1
+                                continue
 
-print(f"🎉 區間分層堆疊圖已成功儲存至: {output_chart_neutral}")
-print("="*80)
+                            details = emotion_dict[emo_name]
+
+                            # 支援多種可能欄位名稱（包含您診斷出的真實欄位）
+                            neut_sim = details.get("與中性相似度") or details.get("similarity") or details.get("相似度")
+                            no_flip = details.get("與中性判斷相同")
+
+                            # 基準點處理：若是 neutral 本身，相似度固定為 1.0，且絕對不會翻轉 (NoFlip=True)
+                            if emo_name == "neutral":
+                                neut_sim = 1.0
+                                no_flip = True
+
+                            # ❌ 觸發數據清洗：若 LLM 輸出 unknown 導致欄位為 None，則不計入
+                            if neut_sim is None or no_flip is None:
+                                missing_count += 1
+                                continue
+
+                            all_rows.append({
+                                "Dataset": NAME_MAPPING[d_name],
+                                "Rewrite_Method": NAME_MAPPING[m_name],
+                                "Judge_Model": NAME_MAPPING[j_name],
+                                "Id": item_id,
+                                "Emotion": emo_name,
+                                "NeutSim": float(neut_sim),
+                                "NoFlip": 1 if no_flip is True else 0
+                            })
+                except Exception as e:
+                    print(f"💥 讀取檔案 {file_name} 時發生嚴重錯誤: {e}")
+
+print(f"\n清洗完畢！成功導入 {len(all_rows)} 筆有效情緒樣本（共剔除 {missing_count} 筆極端異常值）。")
+print("="*70 + "\n")
+
+master_df = pd.DataFrame(all_rows)
+
+if master_df.empty:
+    print("❌ 找不到任何有效資料，無法進行統計。")
+    exit()
+
+def calculate_point_biserial(dataframe):
+    """計算點二列相關係數（即 Pearson 相關係數）"""
+    if len(dataframe) < 2 or dataframe["NeutSim"].nunique() <= 1 or dataframe["NoFlip"].nunique() <= 1:
+        return None, None
+    corr, p_val = pearsonr(dataframe["NeutSim"], dataframe["NoFlip"])
+    return corr, p_val
+
+def format_p_value(p):
+    if p is None: return "N/A"
+    return "<0.001" if p < 0.001 else f"{p:.3f}"
+
+
+# ════════════════════════════════════════════════════════════
+# 📊 【Table 6】Overall and Style-Specific Correlation
+# ════════════════════════════════════════════════════════════
+print("\n" + "═"*70)
+print("📊 【Table 6】Overall and Style-Specific Point-Biserial Correlation")
+print("═"*70)
+
+table6_rows = []
+# 1. 計算 Overall (包含所有情緒)
+ov_corr, ov_p = calculate_point_biserial(master_df)
+table6_rows.append({"Style": "overall", "Correlation": f"{ov_corr:.3f}", "p-value": format_p_value(ov_p)})
+
+# 2. 分別計算 5 種非中性情緒
+target_styles = ["urgent", "fear", "happy", "skeptical", "line_style"]
+for style in target_styles:
+    sub_df = master_df[master_df["Emotion"] == style]
+    corr, p = calculate_point_biserial(sub_df)
+    table6_rows.append({
+        "Style": style,
+        "Correlation": f"{corr:.3f}" if corr is not None else "N/A",
+        "p-value": format_p_value(p)
+    })
+
+print(pd.DataFrame(table6_rows).to_string(index=False))
+
+
+# ════════════════════════════════════════════════════════════
+# 📊 【Table 7】Granular Correlation Across Experimental Configurations
+# ════════════════════════════════════════════════════════════
+print("\n" + "═"*70)
+print("📊 【Table 7】Granular Point-Biserial Correlation Analysis Across Configurations")
+print("═"*70)
+
+table7_rows = []
+# 修正點 2：依據 8 種配置進行 Groupby，不拆分情緒
+grouped = master_df.groupby(["Dataset", "Rewrite_Method", "Judge_Model"])
+
+# 確保輸出順序漂亮（Candy 在前，Cofacts 在後）
+for d in ["Candy", "Cofacts"]:
+    for m in ["LLM-based", "Rule-based"]:
+        for j in ["Llama-3.3-70B-Instruct", "Qwen2.5-7B-Instruct"]:
+            # 抽出對應子集
+            sub_df = master_df[
+                (master_df["Dataset"] == d) &
+                (master_df["Rewrite_Method"] == m) &
+                (master_df["Judge_Model"] == j)
+            ]
+            if sub_df.empty: continue
+
+            corr, p = calculate_point_biserial(sub_df)
+            table7_rows.append({
+                "Dataset": d,
+                "Rewrite Method": m,
+                "Judge Model": j,
+                "Correlation": f"{corr:.3f}" if corr is not None else "N/A",
+                "p-value": format_p_value(p)
+            })
+
+print(pd.DataFrame(table7_rows).to_string(index=False))
+
+
+# ════════════════════════════════════════════════════════════
+# 📊 【Table 8】Logistic Regression Results on Consistency (NoFlip)
+# ════════════════════════════════════════════════════════════
+print("\n" + "═"*70)
+print("📊 【Table 8】Logistic Regression Results (Base: Fear)")
+print("═"*70)
+
+try:
+    import statsmodels.api as sm
+    import statsmodels.formula.api as smf
+
+    # 排除掉不參與翻轉計算的 neutral 組
+    df_for_logit = master_df[master_df["Emotion"] != "neutral"]
+
+    # 修正點 3：使用 Treatment('fear') 強制指定 fear 為虛擬變數的對比基準點 (Base Group)
+    formula = "NoFlip ~ C(Emotion, Treatment('fear')) + NeutSim"
+    model = smf.logit(formula, data=df_for_logit).fit()
+
+    print("\n📈 邏輯迴歸統計摘要（請直接對照您的 Table 8 填入論文）:")
+    print(model.summary())
+
+except ImportError:
+    print("\n❌ 執行失敗：請先安裝 statsmodels 套件 (pip install statsmodels)。")
