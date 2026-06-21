@@ -14,9 +14,6 @@ load_dotenv()
 # =========================
 # 設定檔
 # =========================
-INPUT_FILE = "candy500/llama3.3-70b-instruct_rewrite_result.json"      # 你的輸入檔案名稱
-OUTPUT_FILE = "candy500/llama3.3-70b-instruct_judge_result.json"          # 雲端 NIM 執行的結果檔案名稱
-
 MODEL_NAME = "meta/llama-3.3-70b-instruct"
 NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
 if not NVIDIA_API_KEY:
@@ -201,7 +198,7 @@ def judge_with_nim(text):
 # Main 執行與即時儲存流程
 # =========================
 
-def main():
+def main(INPUT_FILE, OUTPUT_FILE):
     print(f"正在讀取輸入檔案: {INPUT_FILE} ...")
     try:
         with open(INPUT_FILE, "r", encoding="utf-8") as f:
@@ -396,4 +393,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main("llm_candy_rewrite.json", "llm_candy_llama.json")
+    main("rule_based_candy_rewrite.json", "rule_based_candy_llama.json")
+    main("llm_cofacts_rewrite.json", "llm_cofacts_llama.json")
+    main("rule_based_cofacts_rewrite.json", "rule_based_cofacts_llama.json")

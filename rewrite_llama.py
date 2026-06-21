@@ -15,8 +15,7 @@ load_dotenv()
 # Dataset & API Config
 # =========================
 
-INPUT_JSON_PATH = Path("candy_claim_label_sample_500.json")
-OUTPATH = "nim_rewrite_result_candy.json"
+
 
 MODEL_NAME = "meta/llama-3.3-70b-instruct"
 NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
@@ -215,7 +214,9 @@ def candy_label_to_binary(label):
     return "true" if label == 0 else "fake" if label == 1 else "unknown"
 
 
-def main():
+def main(INPUT_JSON_PATH, OUTPATH):
+    INPUT_JSON_PATH = Path(INPUT_JSON_PATH)
+
     print(f"Loading dataset from {INPUT_JSON_PATH}...")
     if not INPUT_JSON_PATH.exists():
         raise FileNotFoundError(f"找不到抽出的 JSON 檔案: {INPUT_JSON_PATH.resolve()}")
@@ -311,4 +312,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main("candy_claim_label_sample_500.json", "llm_candy_rewrite.json")
