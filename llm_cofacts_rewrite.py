@@ -18,7 +18,7 @@ load_dotenv()
 
 DATASET = "Cofacts/line-msg-fact-check-tw"
 N_SAMPLES = 500
-OUTPATH = "nim_rewrite_result_cofacts.json"
+OUTPATH = "llm_cofacts_rewrite.json"
 
 MODEL_NAME = "meta/llama-3.3-70b-instruct"
 NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")

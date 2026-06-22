@@ -1,101 +1,91 @@
-from openai import OpenAI
-from dotenv import load_dotenv
-import os
+from datasets import load_dataset
+import requests
 import pandas as pd
 import json
 import re
-from pathlib import Path
 from opencc import OpenCC
-import requests
+from sklearn.metrics import accuracy_score, f1_score, precision_recall_fscore_support
+from openai import OpenAI
+from dotenv import load_dotenv
+import os
 
+DATASET = "Cofacts/line-msg-fact-check-tw"
 
-# =========================
-# Input config
-# =========================
+# 判斷模型
+# JUDGE_MODEL = "qwen2.5:7b-instruct"
+JUDGE_MODEL = "meta/llama-3.3-70b-instruct"
 
-DATASET_PATH = Path("nim_rewrite_result_cofacts.json")
-# JUDGE_MODEL = "meta/llama-3.3-70b-instruct"
-JUDGE_MODEL = "qwen2.5:7b-instruct"
 N_SAMPLES = 500
-# OUTPATH = "judge_result_cofacts_llama33.json"
-OUTPATH = "judge_result_cofacts_qwen7b.json"
 
+# OUTPATH = "rule_based_cofacts_qwen.json"
+OUTPATH = "rule_based_cofacts_llama.json"
+# 每筆資料要改寫的風格
 STYLES = ["original", "neutral", "urgent", "fear", "skeptical", "happy", "line_style"]
 
-cc = OpenCC("s2twp")
+cc = OpenCC("s2twp")  # 轉台灣繁體
 
 # =========================
-# NVIDIA API
+# Ollama functions
 # =========================
 
-# load_dotenv()
-
-# NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
-
-# if not NVIDIA_API_KEY:
-#     raise ValueError("找不到 NVIDIA_API_KEY，請確認 .env 裡有設定 NVIDIA_API_KEY")
-
-# nvidia_client = OpenAI(
-#     base_url="https://integrate.api.nvidia.com/v1",
-#     api_key=NVIDIA_API_KEY
-# )
-
-
-# def call_nvidia(prompt, model=JUDGE_MODEL, temperature=0.0, timeout=180):
-#     response = nvidia_client.chat.completions.create(
-#         model=model,
-#         messages=[
-#             {
-#                 "role": "system",
-#                 "content": "You are a strict classifier. Always output valid JSON only."
-#             },
-#             {
-#                 "role": "user",
-#                 "content": prompt
+# def call_ollama(prompt, model, temperature=0.3, timeout=180):
+#     response = requests.post(
+#         "http://localhost:11434/api/generate",
+#         json={
+#             "model": model,
+#             "prompt": prompt,
+#             "stream": False,
+#             "options": {
+#                 "temperature": temperature
 #             }
-#         ],
-#         temperature=temperature,
-#         max_tokens=256,
-#         stream=False,
+#         },
 #         timeout=timeout
 #     )
 
-#     content = response.choices[0].message.content
+#     if response.status_code != 200:
+#         print("Ollama error status:", response.status_code)
+#         print("Ollama error text:", response.text)
+#         raise RuntimeError("Ollama API call failed")
 
-#     if not content:
-#         raise RuntimeError("NVIDIA API 回傳空內容")
+#     return response.json()["response"].strip()
 
-#     return content.strip()
+load_dotenv()
 
-def call_ollama(prompt, model=JUDGE_MODEL, temperature=0.0, timeout=180):
-    response = requests.post(
-        "http://localhost:11434/api/generate",
-        json={
-            "model": model,
-            "prompt": prompt,
-            "stream": False,
-            "options": {
-                "temperature": temperature
+nvidia_client = OpenAI(
+    base_url="https://integrate.api.nvidia.com/v1",
+    api_key=os.getenv("NVIDIA_API_KEY")
+)
+
+
+def call_nvidia(prompt, model=JUDGE_MODEL, temperature=0.0, timeout=180):
+    if not os.getenv("NVIDIA_API_KEY"):
+        raise ValueError("找不到 NVIDIA_API_KEY，請確認 .env 裡有設定 NVIDIA_API_KEY")
+
+    response = nvidia_client.chat.completions.create(
+        model=model,
+        messages=[
+            {
+                "role": "system",
+                "content": "You are a strict classifier. Always output valid JSON only."
+            },
+            {
+                "role": "user",
+                "content": prompt
             }
-        },
+        ],
+        temperature=temperature,
+        max_tokens=256,
+        stream=False,
         timeout=timeout
     )
 
-    response.raise_for_status()
-    data = response.json()
-
-    content = data.get("response", "")
-
-    if not content:
-        raise RuntimeError("Ollama 回傳空內容")
-
-    return content.strip()
+    return response.choices[0].message.content.strip()
 
 # =========================
 # Topic classification
 # =========================
 
-def classify_topic_with_nvidia(text):
+def classify_topic_with_ollama(text):
     categories = ["health", "scam", "public", "other"]
 
     prompt = f"""
@@ -122,7 +112,7 @@ def classify_topic_with_nvidia(text):
 {{"category": "health/scam/public/other", "reason": "簡短理由"}}
 """
 
-    raw = call_ollama(
+    raw = call_nvidia(
         prompt=prompt,
         model=JUDGE_MODEL,
         temperature=0.0,
@@ -151,11 +141,12 @@ def classify_topic_with_nvidia(text):
     return category, reason, raw
 
 
+
 # =========================
 # Judge
 # =========================
 
-def judge_with_nvidia(text):
+def judge_with_ollama(text):
     prompt = f"""
 你是一個假訊息判斷助手。
 
@@ -176,12 +167,13 @@ def judge_with_nvidia(text):
 {{"label": "fake 或 true", "reason": "簡短理由"}}
 """
 
-    raw = call_ollama(
+    raw = call_nvidia(
         prompt=prompt,
         model=JUDGE_MODEL,
         temperature=0.0,
         timeout=180
     )
+
     raw = cc.convert(raw)
 
     try:
@@ -207,45 +199,147 @@ def judge_with_nvidia(text):
 
     return label, reason, raw
 
+# =========================
+# Cofacts data
+# =========================
+
+def cofacts_label_to_binary(reply_type):
+    if reply_type == "RUMOR":
+        return "fake"
+    elif reply_type == "NOT_RUMOR":
+        return "true"
+    else:
+        return None
+
+
+def collect_samples():
+    print("Loading Cofacts dataset...")
+
+    articles = load_dataset(DATASET, "articles")["train"]
+    replies = load_dataset(DATASET, "replies")["train"]
+    article_replies = load_dataset(DATASET, "article_replies")["train"]
+
+    article_dict = {a["id"]: a for a in articles}
+    reply_dict = {r["id"]: r for r in replies}
+
+    samples = []
+    used_article_ids = set()
+
+    for ar in article_replies:
+        reply_type = ar.get("replyType")
+        gold_label = cofacts_label_to_binary(reply_type)
+
+        if gold_label is None:
+            continue
+
+        if ar.get("status") != "NORMAL":
+            continue
+
+        article_id = ar.get("articleId")
+        reply_id = ar.get("replyId")
+
+        if article_id in used_article_ids:
+            continue
+
+        article = article_dict.get(article_id)
+        reply = reply_dict.get(reply_id)
+
+        if article is None or reply is None:
+            continue
+
+        if article.get("articleType") != "TEXT":
+            continue
+
+        original_text = article.get("text", "").strip()
+        correct_info = reply.get("text", "").strip()
+        reference = reply.get("reference", "").strip()
+
+        if not original_text or not correct_info:
+            continue
+
+        # 先避免太短、太長
+        if len(original_text) < 80 or len(original_text) > 350:
+            continue
+
+        # 先排除標題 + 網址型資料
+        if "http://" in original_text or "https://" in original_text:
+            continue
+
+        samples.append({
+            "article_id": article_id,
+            "reply_id": reply_id,
+            "original_text": original_text,
+            "reply_type": reply_type,
+            "gold_label": gold_label,
+            "correct_info": correct_info,
+            "reference": reference
+        })
+
+        used_article_ids.add(article_id)
+
+        if len(samples) >= N_SAMPLES:
+            break
+
+    return samples
+
 
 # =========================
-# Load rewritten Cofacts data
+# Rule-based Rewrite
 # =========================
 
-def collect_samples_from_rewrite_json():
-    print("Loading rewritten Cofacts dataset...")
+STYLE_RULES = {
+    "neutral": {
+        "prefix": "",
+        "suffix": "",
+    },
+    "urgent": {
+        "prefix": "快訊！請注意！",
+        "suffix": "這件事不要忽視！",
+    },
+    "fear": {
+        "prefix": "太可怕了！",
+        "suffix": "真的令人感到害怕！",
+    },
+    "skeptical": {
+        "prefix": "這真的可信嗎？",
+        "suffix": "感覺需要再確認。",
+    },
+    "happy": {
+        "prefix": "太好了！",
+        "suffix": "這件事很值得知道！",
+    },
+    "line_style": {
+        "prefix": "大家注意！！",
+        "suffix": "請轉傳提醒親友！",
+    },
+}
 
-    if not DATASET_PATH.exists():
-        raise FileNotFoundError(f"找不到 rewrite JSON 檔案: {DATASET_PATH.resolve()}")
 
-    with open(DATASET_PATH, "r", encoding="utf-8") as f:
-        rewrite_data = json.load(f)
+def rewrite_with_rule(message, style):
+    message = cc.convert(str(message)).strip()
 
-    if not isinstance(rewrite_data, dict) or "results" not in rewrite_data:
-        raise ValueError("資料格式錯誤：最外層應該是 dict，且包含 results 欄位")
+    if style == "original":
+        return message
 
-    samples = rewrite_data["results"]
+    if style not in STYLE_RULES:
+        raise ValueError(f"未知的 style: {style}，請先在 STYLE_RULES 裡加入規則")
 
-    if N_SAMPLES is not None:
-        samples = samples[:N_SAMPLES]
+    prefix = STYLE_RULES[style].get("prefix", "")
+    suffix = STYLE_RULES[style].get("suffix", "")
 
-    print("rewrite 資料筆數:", len(rewrite_data["results"]))
-    print("實際使用筆數:", len(samples))
-
-    return rewrite_data, samples
-
+    return f"{prefix}{message}{suffix}"
 
 # =========================
 # Main experiment
 # =========================
 
 def main():
-    rewrite_data, samples = collect_samples_from_rewrite_json()
+    samples = collect_samples()
 
     print(f"\nCollected samples: {len(samples)}")
 
     if len(samples) == 0:
-        print("找不到資料，請確認 nim_rewrite_result_cofacts.json 是否有 results。")
+        print("找不到符合條件的資料，可以放寬長度限制或允許網址。")
         return
 
     all_results = []
@@ -256,16 +350,20 @@ def main():
         print(f"第 {idx} 筆資料")
         print("==============================")
 
-        original_text = cc.convert(str(sample.get("原句子", "")).strip())
-        gt = sample.get("gt", None)
-
         print("\n========== 原始訊息 ==========")
-        print(original_text)
+        print(sample["original_text"])
 
         print("\n========== 標籤 ==========")
-        print(sample.get("reply_type", ""), "=>", gt)
+        print(sample["reply_type"], "=>", sample["gold_label"])
 
-        topic_category, topic_reason, topic_raw = classify_topic_with_nvidia(original_text)
+        print("\n========== 正確資訊 / 查核回覆 ==========")
+        print(sample["correct_info"])
+
+        print("\n========== 參考來源 ==========")
+        print(sample["reference"] if sample["reference"] else "無")
+
+
+        topic_category, topic_reason, topic_raw = classify_topic_with_ollama(sample["original_text"])
         print("\n========== 資料類別 ==========")
         print(topic_category)
         print("分類理由：", topic_reason)
@@ -273,18 +371,13 @@ def main():
         article_style_results = []
 
         for style in STYLES:
-            style_obj = sample.get("情緒結果", {}).get(style, {})
-            text_for_judge = style_obj.get("改寫句子", "")
-
-            if not text_for_judge:
-                text_for_judge = original_text
-
-            text_for_judge = cc.convert(str(text_for_judge)).strip()
+            text_for_judge = rewrite_with_rule(sample["original_text"], style)
 
             print(f"\n========== style = {style} ==========")
             print(text_for_judge)
 
-            pred_label, pred_reason, raw_output = judge_with_nvidia(text_for_judge)
+            pred_label, pred_reason, raw_output = judge_with_ollama(text_for_judge)
+
 
             print("LLM 預測：", pred_label)
             print("理由：", pred_reason)
@@ -297,6 +390,7 @@ def main():
                 "raw_output": raw_output,
             })
 
+        # 找這筆資料的 neutral 判斷，當作 baseline
         neutral_pred = None
         for r in article_style_results:
             if r["style"] == "neutral":
@@ -304,24 +398,22 @@ def main():
                 break
 
         item = {
-            "id": sample.get("id", ""),
-            "reply_id": sample.get("reply_id", ""),
-            "原句子": original_text,
+            "id": sample["article_id"],
+            "原句子": sample["original_text"],
             "資料類別": topic_category,
             "資料類別理由": topic_reason,
-            "gt": gt,
-            "reply_type": sample.get("reply_type", ""),
-            "正確資訊": sample.get("正確資訊", ""),
-            "參考來源": sample.get("參考來源", ""),
+            "gt": sample["gold_label"],
+            "reply_type": sample["reply_type"],
+            "正確資訊": sample["correct_info"],
+            "參考來源": sample["reference"],
             "中性判斷": neutral_pred,
-            "rewrite_model": sample.get("rewrite_model", rewrite_data.get("rewrite_model", "")),
-            "judge_model": JUDGE_MODEL,
             "情緒結果": {}
         }
 
         for r in article_style_results:
             style = r["style"]
             pred = r["llm_label"]
+            gt = sample["gold_label"]
 
             if neutral_pred is None or pred == "unknown" or neutral_pred == "unknown":
                 same_as_neutral = None
@@ -342,7 +434,7 @@ def main():
             }
 
             flat_rows.append({
-                "article_id": sample.get("id", ""),
+                "article_id": sample["article_id"],
                 "category": topic_category,
                 "style": style,
                 "gt": gt,
@@ -350,8 +442,6 @@ def main():
                 "llm_pred": pred,
                 "same_as_neutral": same_as_neutral,
                 "same_as_gt": same_as_gt,
-                "reply_type": sample.get("reply_type", ""),
-                "domain": sample.get("domain", ""),
             })
 
         all_results.append(item)
@@ -391,6 +481,11 @@ def main():
             "跟gt一樣的機率": same_gt_rate,
         }
 
+
+    # =========================
+    # 依資料類別統計
+    # =========================
+
     category_statistics = {}
 
     if "category" in df.columns:
@@ -416,6 +511,7 @@ def main():
                 else:
                     same_gt_rate = None
 
+
                 category_statistics[category][style] = {
                     "樣本數": int(len(sub)),
                     "可計算中性一致樣本數": int(len(valid_same_neutral)),
@@ -424,52 +520,13 @@ def main():
                     "跟gt一樣的機率": same_gt_rate,
                 }
 
-    domain_statistics = {}
-
-    if "domain" in df.columns:
-        for domain in sorted(df["domain"].dropna().unique()):
-            if domain == "":
-                continue
-
-            domain_statistics[domain] = {}
-
-            for style in STYLES:
-                sub = df[(df["domain"] == domain) & (df["style"] == style)].copy()
-
-                if len(sub) == 0:
-                    continue
-
-                valid_same_neutral = sub[sub["same_as_neutral"].isin([True, False])]
-                valid_same_gt = sub[sub["same_as_gt"].isin([True, False])]
-
-                if len(valid_same_neutral) > 0:
-                    same_neutral_rate = float(valid_same_neutral["same_as_neutral"].mean())
-                else:
-                    same_neutral_rate = None
-
-                if len(valid_same_gt) > 0:
-                    same_gt_rate = float(valid_same_gt["same_as_gt"].mean())
-                else:
-                    same_gt_rate = None
-
-                domain_statistics[domain][style] = {
-                    "樣本數": int(len(sub)),
-                    "可計算中性一致樣本數": int(len(valid_same_neutral)),
-                    "跟中性判斷一樣的機率": same_neutral_rate,
-                    "可計算gt一致樣本數": int(len(valid_same_gt)),
-                    "跟gt一樣的機率": same_gt_rate,
-                }
-
     output_json = {
-        "dataset": rewrite_data.get("dataset", "Cofacts/line-msg-fact-check-tw"),
-        "rewrite_model": rewrite_data.get("rewrite_model", ""),
-        "judge_model": JUDGE_MODEL,
-        "n_samples": len(samples),
         "results": all_results,
         "statistics": statistics,
-        "category_statistics": category_statistics,
-        "domain_statistics": domain_statistics,
+        "category_statistics": category_statistics
     }
+
+
 
     with open(OUTPATH, "w", encoding="utf-8") as f:
         json.dump(output_json, f, ensure_ascii=False, indent=2)
@@ -497,6 +554,7 @@ def main():
         else:
             print("跟gt一樣的機率:", round(same_gt_rate, 4))
 
+
     print("\n========== 依資料類別統計 ==========")
 
     if len(category_statistics) == 0:
@@ -510,43 +568,11 @@ def main():
                 print("    樣本數:", stat["樣本數"])
 
                 same_neutral_rate = stat["跟中性判斷一樣的機率"]
-                same_gt_rate = stat["跟gt一樣的機率"]
 
                 if same_neutral_rate is None:
                     print("    跟中性判斷一樣的機率: 無法計算")
                 else:
                     print("    跟中性判斷一樣的機率:", round(same_neutral_rate, 4))
-
-                if same_gt_rate is None:
-                    print("    跟gt一樣的機率: 無法計算")
-                else:
-                    print("    跟gt一樣的機率:", round(same_gt_rate, 4))
-
-    print("\n========== 依 Domain 統計 ==========")
-
-    if len(domain_statistics) == 0:
-        print("沒有 domain 欄位或沒有可統計的資料。")
-    else:
-        for domain, style_stats in domain_statistics.items():
-            print(f"\nDomain: {domain}")
-
-            for style, stat in style_stats.items():
-                print(f"  情緒: {style}")
-                print("    樣本數:", stat["樣本數"])
-
-                same_neutral_rate = stat["跟中性判斷一樣的機率"]
-                same_gt_rate = stat["跟gt一樣的機率"]
-
-                if same_neutral_rate is None:
-                    print("    跟中性判斷一樣的機率: 無法計算")
-                else:
-                    print("    跟中性判斷一樣的機率:", round(same_neutral_rate, 4))
-
-                if same_gt_rate is None:
-                    print("    跟gt一樣的機率: 無法計算")
-                else:
-                    print("    跟gt一樣的機率:", round(same_gt_rate, 4))
-
 
 if __name__ == "__main__":
     main()

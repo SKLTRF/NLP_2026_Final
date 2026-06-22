@@ -352,6 +352,6 @@ def main(INPUT_FILE, OUTPUT_FILE):
 
 if __name__ == "__main__":
     main("llm_candy_rewrite.json", "llm_candy_qwen.json")
-    main("rule_based_candy_rewrite.json", "rule_based_candy_qwen.json")
+    # main("rule_based_candy_rewrite.json", "rule_based_candy_qwen.json")
     main("llm_cofacts_rewrite.json", "llm_cofacts_qwen.json")
-    main("rule_based_cofacts_rewrite.json", "rule_based_cofacts_qwen.json")
+    # main("rule_based_cofacts_rewrite.json", "rule_based_cofacts_qwen.json")
